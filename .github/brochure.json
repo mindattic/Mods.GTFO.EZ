@@ -1,0 +1,70 @@
+{
+  "$schema": "https://raw.githubusercontent.com/mindattic/MindAttic.Agency/main/shared/brochure/brochure.schema.json",
+  "name": "GTFO.EZ",
+  "kind": "mod",
+  "tagline": "GTFO, tuned for a group that wants to finish the run.",
+  "summary": "GTFO.EZ is a BepInEx plugin that makes GTFO's own rundowns easier for a co-op group: double health, no in-combat stamina penalty, a tenth of the fall damage, more ammo, faster revives and no fog, with 530+ further values open in the config.",
+  "pitchTitle": "The same rundowns, a fairer fight",
+  "pitch": [
+    "GTFO is brilliant and brutal. GTFO.EZ keeps the levels, enemies and objectives exactly as the developers built them, and turns down the parts that end a run before a casual group has learned the room: health, regen, stamina, fall damage, ammo and how far a sleeper hears you.",
+    "It ships no replacement datablock files. At load time it multiplies fields on the game's own loaded data, so it keeps working across game patches that only rebalance base values. Each of its tweak categories runs on its own, so one broken category logs and skips while the rest still apply.",
+    "The defaults are not one person's guess. They follow the numbers several long-running GTFO easy-mode mods settled on, so a fresh group can drop in without an hour of config tuning. And when you do want to tune, every value, curated or not, is already in the config file BepInEx writes on first launch.",
+    "Settings that shape the level follow the host, and a one-time migration moves upgraders onto a changed default instead of leaving them stuck on a stale number forever."
+  ],
+  "audience": [
+    { "title": "Casual co-op groups", "text": "Play the real rundowns with friends who don't have hundreds of hours in, and actually reach the extraction." },
+    { "title": "Players who like to tinker", "text": "530+ config values cover flashlights, movement, friendly fire, per-enemy health, every weapon archetype and the full per-tier expedition balance." },
+    { "title": "Groups that play with bots", "text": "Experimental hotkeys let you place and recall your bots' sentry turrets yourself, from a turret pool the whole team shares." },
+    { "title": "Mod makers and testers", "text": "Insert and Delete toggle infinite health and ammo for the whole team, so you can walk a level and check your own work." }
+  ],
+  "features": [
+    { "title": "Community-consensus defaults", "text": "Max health 25 to 50, regen cap 20% to 40%, fall damage cut 90%, ammo up 50%, revives about two-thirds faster and sleeper detection range down a quarter." },
+    { "title": "No fog, optional fog clearing", "text": "The fog's own flag is switched off. An opt-in silent clearing sphere can follow you, widening from 4 m to 25 m over 90 seconds each level." },
+    { "title": "Instant sentries", "text": "Sentry guns place and pick back up with no hold-to-confirm, and placing yours switches you straight back to the weapon you had out." },
+    { "title": "Shared team turret pool", "text": "With your sentry in hand, every bot's turret is yours to place too. Press **4** to cycle, **E** to place, **X** to drop at your feet and **Z** to recall them all." },
+    { "title": "Ping Anywhere", "text": "`PING <KEY>` from any terminal finds an item anywhere in the level, and every player gets the same marker on the same item for ten seconds." },
+    { "title": "Infinite health and ammo keys", "text": "**Insert** and **Delete** toggle them for the whole team, announced in the event log. With several family mods installed, only one answers the keys." },
+    { "title": "530+ tunables underneath", "text": "Everything else sits at vanilla by default and is one config edit away: no rebuild, no JSON files to copy." },
+    { "title": "Host-led level settings", "text": "Settings that shape the level, from loot budgets to enemy caps, follow the host so everyone in the lobby plays the same expedition." },
+    { "title": "Upgrades that respect your config", "text": "When a default changes between versions, a one-time per-setting migration moves you onto it without touching values you chose yourself." }
+  ],
+  "stepsTitle": "From install to drop",
+  "steps": [
+    { "title": "Install it", "text": "Add **GtfoEZ** from Thunderstore in r2modman or the Thunderstore Mod Manager. BepInExPack and GTFO.EZ.AbsurdItems come with it." },
+    { "title": "Launch once", "text": "Start the game modded. The rundown-select screen lists `GTFO.EZ vN Active` under the title, and the same list arrives as warden intel in-level." },
+    { "title": "Tune if you like", "text": "Edit `BepInEx/config/MindAttic.GTFO.EZ.cfg`. Every value is a multiplier or a toggle, and `[0. Mod] Enabled` is the master switch." },
+    { "title": "Bring your friends", "text": "Everyone in the lobby runs the same mods. Export your profile as a code and send it round." }
+  ],
+  "quickstart": {
+    "title": "Build it from source",
+    "text": "Needs the .NET 6 SDK and BepInExPack_GTFO installed and launched once in a Thunderstore Mod Manager profile.",
+    "lang": "powershell",
+    "code": "git clone --recurse-submodules https://github.com/mindattic/Mods.GTFO.EZ.git\ncd Mods.GTFO.EZ\n.\\build.ps1 -Profile \"Easy Mode DEV\""
+  },
+  "stack": ["C#", ".NET 6", "BepInEx 6 IL2CPP", "HarmonyX", "Thunderstore"],
+  "ecosystem": {
+    "title": "The core of the GTFO.EZ family",
+    "text": [
+      "GTFO.EZ tunes the game; its companions add content. GTFO.EZ.AbsurdItems installs alongside it automatically, and the AbsurdWeapons and AbsurdMoves companions work with it or on their own. The four share one version number and release together.",
+      "The code every family mod needs to agree on (which mod answers the shared keys, on-screen messages, network events) lives once in GTFO.EZ.Shared and is compiled into each mod, so players install nothing extra."
+    ],
+    "related": [
+      { "name": "Mods.GTFO.EZ.AbsurdItems", "text": "Artifact buffs, grenades, stims and kit loot" },
+      { "name": "Mods.GTFO.EZ.AbsurdWeapons", "text": "Eighteen new weapons, swappable mid-level" },
+      { "name": "Mods.GTFO.EZ.AbsurdMoves", "text": "Double jump, slides, dodges and bullet time" },
+      { "name": "Mods.GTFO.EZ.Shared", "text": "The code every family mod compiles in" },
+      { "name": "Mods.GTFO.CrashTestDummies", "text": "Sleeping Strikers on tap for testing" },
+      { "name": "Mods.GTFO.SkipDrop", "text": "Skip the opening elevator ride" }
+    ]
+  },
+  "status": {
+    "stage": "Released",
+    "headline": "v21 is live on Thunderstore; v22 is the team-sync release",
+    "text": "Level settings, toggles, refills and companion settings already follow the host. The v22 release finishes host-authoritative team play, so turret counts match for every player, and ships all four family mods together.",
+    "milestone": "GTFO.EZ v22 team-sync release: every setting that touches other players follows the host, and turret counts are accurate for everyone."
+  },
+  "callToAction": "Get your squad to extraction",
+  "links": [
+    { "label": "GtfoEZ on Thunderstore", "url": "https://thunderstore.io/c/gtfo/p/MindAttic/GtfoEZ/" }
+  ]
+}
