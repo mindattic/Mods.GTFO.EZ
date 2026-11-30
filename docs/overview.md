@@ -11,6 +11,11 @@ who want to go deeper.
 Try it: install from [Thunderstore](https://thunderstore.io/c/gtfo/p/MindAttic/GtfoEZ/) (listed
 there as `GtfoEZ`, since package names can't contain a period).
 
+## Scope
+
+The complete product, every feature built or still to come, is written down in [SPEC.md](SPEC.md), with each
+story tied to its ticket. The current finish line, and what it takes to reach it, is [RELEASE.md](RELEASE.md).
+This mod's current milestone is its last: once it is reached, the product is finished.
 ## Why
 
 - Play GTFO's existing rundowns without a full difficulty rewrite - this patches fields on the

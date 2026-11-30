@@ -27,17 +27,15 @@ A BepInEx plugin that makes GTFO easier for a co-op group, with every tunable in
 ## 4. Epics, in priority order
 | Priority | Epic (ticket) | What it delivers | Features |
 |---|---|---|---|
-| 900 | G.EZ-T148 Host-authoritative team play | Turret counts accurate for every player | G.EZ-T149 Accurate turret counts (990): G.EZ-T140 |
-| 800 | G.EZ-T150 v22 Thunderstore release | README current and the lockstep v22 publish | G.EZ-T151 Release docs and publish (890): G.EZ-T135, G.EZ-T143 |
+| 900 | G.EZ-T148 Host-authoritative team play | Turret counts accurate for every player | **built**: G.EZ-T122 Host-authoritative settings, G.EZ-T149 Accurate turret counts (G.EZ-T140 done by 212ca34) |
+| 800 | G.EZ-T150 v22 Thunderstore release | Docs current and the lockstep v22 publish | G.EZ-T151 Release docs and publish (890): G.EZ-T135, G.EZ-T143 |
 
-G.EZ-T143 (the release) requires G.EZ-T140, G.EZ-T135 and GES-T20 (all four mods pinned to Shared HEAD).
+G.EZ-T143 (the release) requires G.EZ-T135 and GES-T20 (all four mods pinned to Shared HEAD). The whole product,
+built and unbuilt, is in [`SPEC.md`](SPEC.md); this milestone is its last.
 
 ## 5. Out of scope (not before this milestone)
-- New tunables or game systems; this mod tunes the game, content lives in the Absurd companions.
-- Multi-sentry carry (G.EZ-T111): replaced by the shared team turret pool.
-- Syncing purely personal settings (movement, fall damage, lighting) beyond announcing them.
-- Bringing GTFO.SkipDrop or GTFO.CrashTestDummies into the lockstep `/publish`.
-- Open-ended bug hunts; a real bug is filed as its own ticket.
+None: this milestone finishes the product. Ideas rejected for good are in `docs/SPEC.md` §2.2 "Never in the
+product".
 
 ## 6. Current verified state
 - GtfoEZ 21.0.0 is live on Thunderstore (`.publish-state.json`, Thunderstore API on 2026-11-27).
@@ -51,3 +49,6 @@ G.EZ-T143 (the release) requires G.EZ-T140, G.EZ-T135 and GES-T20 (all four mods
 - Triage (G.EZ-T147): 11 open → done 3 (T112, T113, T122), duplicate 0, wont-do 5 (T110, T111, T114, T136,
   T142), kept 3 (T135, T140, T143), new tasks 0. G.EZ-T136 was split into per-repo README tasks (G.AWPN-T247,
   GAI-T48, GAM-T75, GES-T21).
+- 2026-11-30 — MAT-T360 consolidation: 7 open → done 3 (G.EZ-T140 by 212ca34, rolling up T149 and T148),
+  superseded 0, wont-do 0, kept 4 (T135, T143, T150, T151; README targets reworded to `docs/overview.md` and
+  `package/README.md`); spec: built 12, active 2, next milestones 0 stories (MS-52 is the finished product).
