@@ -10,6 +10,8 @@ status: living
 > in the tree. `docs/RELEASE.md` says which part of this the current milestone delivers.
 
 ## 1. Product definition
+In `docs/ECOSYSTEM.md` (the workspace's source), this repo is a product in the Mods family and the lead of the GTFO.EZ family: it publishes the whole family to Thunderstore in lockstep, and the family's common code comes from Mods.GTFO.EZ.Shared.
+
 GTFO.EZ is a BepInEx mod for GTFO that makes the game easier and friendlier for a small group of friends: bots
 carry and place sentries under the player's control from one shared team turret pool, Insert and Delete toggle
 infinite health and ammo for the whole team, Ping Anywhere finds items from any terminal, and every tweak is a
@@ -93,7 +95,7 @@ The family ships its team-sync work to Thunderstore as v22 in lockstep.
   As a player, I want `docs/overview.md` and `package/README.md` to describe every v22 setting, the AbsurdItems
   dependency and the turret pool.
   Acceptance: Given Plugin.cs config entries, when compared with both docs, then every entry is described and nothing stale remains.
-- **S3.1.2 Lockstep v22 release** — G.EZ-T143 — MS-52 (requires G.EZ-T135, GES-T20)
+- **S3.1.2 Lockstep v22 release** — G.EZ-T143 — MS-52 (requires G.EZ-T135, G.EZ-T140, GES-T20, GES-T21, G.AWPN-T216, GAI-T33, GAI-T48, GAM-T75)
   As a player, I want GtfoEZ, AbsurdWeapons, AbsurdItems and AbsurdMoves at v22 on Thunderstore together.
   Acceptance: Given the family `/publish`, when it runs, then all four listings show 22.0.0 and GtfoEZ pins AbsurdItems 22.0.0.
 
@@ -103,6 +105,7 @@ The family ships its team-sync work to Thunderstore as v22 in lockstep.
 - `[0. Mod] Enabled = false` leaves the game untouched. Multiplayer effects are host-authoritative.
 
 ## 6. Interfaces and dependencies
+- **Platform (per `docs/ECOSYSTEM.md`):** common code: Mods.GTFO.EZ.Shared (GES-T20, GES-T21); shipping: the family `/publish` to Thunderstore; the plan: MindAttic.Tickets. The v22 release (G.EZ-T143) waits for every family member: G.AWPN-T216, GAI-T33, GAI-T48, GAM-T75, GES-T20 and GES-T21.
 - **Compiles in:** Mods.GTFO.EZ.Shared (git submodule `external/GTFO.EZ.Shared`).
 - **Depends on (Thunderstore):** GtfoEZAbsurdItems. **Hands settings to:** AbsurdWeapons, AbsurdMoves (`HostLevelSettings.Set`).
 - **Releases with:** the three Absurd mods, by the project-scoped `/publish` and the Thunderstore token in the Vault.
@@ -115,3 +118,4 @@ The family ships its team-sync work to Thunderstore as v22 in lockstep.
 | Date | Change to scope | Ticket |
 |---|---|---|
 | 2026-11-30 | Specification written from overview, BIBLE, RELEASE, code and ticket history; G.EZ-T140 closed as done by 212ca34, so E2 is built | MAT-T399 |
+| 2026-11-30 | MAT-T462 source-to-sea pass: 1 renamed (G.EZ-T143), 0 buckets dissolved, 5 requires added (4 cross-repo), 0 platform re-points | MAT-T474 |
