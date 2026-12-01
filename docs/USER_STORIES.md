@@ -155,7 +155,7 @@ _Nothing recorded yet._ (G.EZ-T5 closed — see Tickets below.)
 | G.EZ-T132 | 2026-11-07 | feature | closed | Add Thunderstore publish.yml (tcli) and .publish-state.json baseline for /publish no-op guard | — |
 | G.EZ-T133 | 2026-11-07 | feature | closed | Add no-op guard to family /publish override: skip release only if all four mods are unchanged | 2def837 |
 | G.EZ-T134 | 2026-11-10 | chore | closed | Crash recovery: commit the command-catalog sync (.agent/commands/*.md) and regenerated docs/USER_STORIES.md left uncommitted by the session crash | — |
-| G.EZ-T135 | 2026-11-22 | docs | open | Audit docs/overview.md and package/README.md against Plugin.cs config entries and the changelog: the v22 host-following settings, the AbsurdItems dependency and the shared team turret pool | — |
+| G.EZ-T135 | 2026-11-22 | docs | closed | Audit docs/overview.md and package/README.md against Plugin.cs config entries and the changelog: the v22 host-following settings, the AbsurdItems dependency and the shared team turret pool | 42dac7f |
 | G.EZ-T136 | 2026-11-22 | docs | wont-do | Audit and update each other GTFO.* mod's own README (AbsurdItems, AbsurdMoves, AbsurdWeapons, Shared, etc.) against its config and CHANGELOG, including the v20 bump | portfolio reset: split into per-repo README tasks G.AWPN-T247, GAI-T48, GAM-T75, GES-T21 |
 | G.EZ-T137 | 2026-11-22 | fix | closed | Audit GTFO.EZ, AbsurdItems, AbsurdMoves, AbsurdWeapons and Shared for effects that apply only on the local machine; write the findings list | 993417f |
 | G.EZ-T138 | 2026-11-22 | fix | closed | Make GTFO.EZ toggles, refills and buffs (infinite ammo/life etc.) apply team-wide via host-authoritative sync | 8c3eeed |
