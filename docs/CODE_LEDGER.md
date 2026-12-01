@@ -5,7 +5,7 @@ Every tracked source file and the ticket in this repo's tree that accounts for i
 `tickets ledger Mods.GTFO.EZ`. Rows marked `assigned`
 are written by agents and kept on regeneration; a folder row (ending in `/`) covers every file under it.
 
-**Accounted: 34 of 34 files (100%).** Unseated: 0. Unaccounted: 0.
+**Accounted: 35 of 35 files (100%).** Unseated: 0. Unaccounted: 0.
 
 ## Assigned
 
@@ -24,8 +24,9 @@ are written by agents and kept on regeneration; a folder row (ending in `/`) cov
 | `src/GTFO.EZ/Patches/DeployPickupHotkeys.cs` | G.EZ-T181 | assigned | Bot hotkeys, placement guard, recall counts and switch-back in one file (debt) |
 | `src/GTFO.EZ/Patches/FogClearPulse.cs` | G.EZ-T168 | assigned | Fog clearing sphere |
 | `src/GTFO.EZ/Patches/FullAmmoOnDrop.cs` | G.EZ-T174 | assigned | Full ammo on drop; history named G.EZ-T138, which only routed the setting |
-| `src/GTFO.EZ/Patches/GameDataTweaks.cs` | G.EZ-T182 | assigned | Base tuning mixed with the host re-apply and kit-loot rerun (debt) |
+| `src/GTFO.EZ/Patches/GameDataTweaks.cs` | G.EZ-T166 | assigned | Base tuning only: the game's numbers (G.EZ-T182 moved the host re-apply out, R68) |
 | `src/GTFO.EZ/Patches/LevelSettingsSync.cs` | G.EZ-T122 | assigned | Host-following settings: one concern serving the feature's stories |
+| `src/GTFO.EZ/Patches/LevelTweakReapply.cs` | G.EZ-T122 | assigned | Host-following settings: snapshots, re-apply and the kit-loot rerun (moved from GameDataTweaks by G.EZ-T182) |
 | `src/GTFO.EZ/Patches/LocalPlayerDamage.cs` | G.EZ-T165 | assigned | Local copy of Shared's OwnPlayer.IsMine (debt) |
 | `src/GTFO.EZ/Patches/PlayerSpawnPatch.cs` | G.EZ-T170 | assigned | Load confirmation as a warden message |
 | `src/GTFO.EZ/Patches/ReviveSpeedPatch.cs` | G.EZ-T175 | assigned | Faster revives |
@@ -63,8 +64,9 @@ are written by agents and kept on regeneration; a folder row (ending in `/`) cov
 | `src/GTFO.EZ/Patches/DeployPickupHotkeys.cs` | accounted | G.EZ-T181 | assigned |  |
 | `src/GTFO.EZ/Patches/FogClearPulse.cs` | accounted | G.EZ-T168 | assigned |  |
 | `src/GTFO.EZ/Patches/FullAmmoOnDrop.cs` | accounted | G.EZ-T174 | assigned |  |
-| `src/GTFO.EZ/Patches/GameDataTweaks.cs` | accounted | G.EZ-T182 | assigned |  |
+| `src/GTFO.EZ/Patches/GameDataTweaks.cs` | accounted | G.EZ-T166 | assigned |  |
 | `src/GTFO.EZ/Patches/LevelSettingsSync.cs` | accounted | G.EZ-T122 | assigned |  |
+| `src/GTFO.EZ/Patches/LevelTweakReapply.cs` | accounted | G.EZ-T122 | assigned |  |
 | `src/GTFO.EZ/Patches/LocalPlayerDamage.cs` | accounted | G.EZ-T165 | assigned |  |
 | `src/GTFO.EZ/Patches/PlayerSpawnPatch.cs` | accounted | G.EZ-T170 | assigned |  |
 | `src/GTFO.EZ/Patches/ReviveSpeedPatch.cs` | accounted | G.EZ-T175 | assigned |  |

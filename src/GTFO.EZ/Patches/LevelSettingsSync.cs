@@ -371,7 +371,7 @@ internal static class AbsurdItemsLevel
 /// event log naming you, and answers with its fingerprints and level values (Host) - which it also
 /// broadcasts every few seconds while no level is built, and straight away when they change. Your
 /// game compares, says what differs, and re-applies the level tweaks with the host's values
-/// (GameDataInit_Initialize_Patch.ReapplyLevelTweaks) before the level is built. Leaving the
+/// (LevelTweakReapply.ReapplyLevelTweaks) before the level is built. Leaving the
 /// lobby or hosting one yourself goes back to your own values.
 /// </summary>
 internal static class LevelSettingsSync
@@ -574,12 +574,12 @@ internal static class LevelSettingsSync
     private static void EnsureApplied()
     {
         foreach (var mod in FollowedMod.All) mod.Push(); // G.EZ-T128, G.EZ-T145: each mod holds the wanted values before any re-apply
-        var decision = LevelSyncRules.Decide(GameDataInit_Initialize_Patch.LevelSnapshotTaken,
-            GameDataInit_Initialize_Patch.AppliedLevelSignature, LevelSettings.EffectiveSignature(), _levelBuilt);
+        var decision = LevelSyncRules.Decide(LevelTweakReapply.LevelSnapshotTaken,
+            LevelTweakReapply.AppliedLevelSignature, LevelSettings.EffectiveSignature(), _levelBuilt);
         switch (decision)
         {
             case LevelReapply.Reapply:
-                GameDataInit_Initialize_Patch.ReapplyLevelTweaks(LevelSettings.Host.Active ? "the host's level settings" : "your own level settings");
+                LevelTweakReapply.ReapplyLevelTweaks(LevelSettings.Host.Active ? "the host's level settings" : "your own level settings");
                 _tooLateWarned = false;
                 break;
             case LevelReapply.TooLate when !_tooLateWarned:
