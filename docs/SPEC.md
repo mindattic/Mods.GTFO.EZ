@@ -118,4 +118,4 @@ The family ships its team-sync work to Thunderstore as v22 in lockstep.
 | Date | Change to scope | Ticket |
 |---|---|---|
 | 2026-11-30 | Specification written from overview, BIBLE, RELEASE, code and ticket history; G.EZ-T140 closed as done by 212ca34, so E2 is built | MAT-T399 |
-| 2026-11-30 | MAT-T462 source-to-sea pass: 1 renamed (G.EZ-T143), 0 buckets dissolved, 5 requires added (4 cross-repo), 0 platform re-points | MAT-T474 |
+| 2026-11-30 | MAT-T462 single-source pass: 1 renamed (G.EZ-T143), 0 buckets dissolved, 5 requires added (4 cross-repo), 0 platform re-points | MAT-T474 |
