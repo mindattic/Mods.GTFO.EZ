@@ -40,7 +40,7 @@ public class PluginWiringTests
 
     [Test]
     public void SentryPlacement_UsesTeamSentryRules() =>
-        Assert.That(Src(Path.Combine("Patches", "DeployPickupHotkeys.cs")), Does.Contain("TeamSentryRules.Decide("));
+        Assert.That(Src(Path.Combine("Patches", "TeamTurrets.cs")), Does.Contain("TeamSentryRules.Decide(")); // the placement guard moved there (G.EZ-T181)
 }
 
 // G.EZ-T121: artifact colors. Vanilla-like odds (blue far ahead) become an even split with the same total.

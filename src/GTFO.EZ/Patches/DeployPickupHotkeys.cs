@@ -8,6 +8,10 @@ using UnityEngine;
 
 namespace GTFO.EZ.Patches;
 
+// G.EZ-T158, bot tool controls: Shift+E, X and Z, and the bot and own-sentry calls behind them. The
+// placement guard on E is the pool's (TeamTurrets.cs), the counts and notices are TeamTurretCounts.cs,
+// and the switch-back after placing sits with instant placement (SentryInstantPlacementPatch.cs).
+//
 // G.EZ-T120: which turret each key places now comes from the shared team turret pool
 // (TeamTurrets.cs) - host and clients alike, bots' first and your own last, every bot placement
 // decided by the host. The history below still describes how the placement calls themselves work.
@@ -64,8 +68,8 @@ internal static class DeployPickupHotkeys_Update_Patch
 
         // Bots belong to the host: every bot placement below goes through TeamTurrets.PlaceBot, which
         // places directly on the host and only asks the host from a client (G.EZ-T120) - a client never
-        // moves its own copy of a bot's turret. The Shift+E guard below means the same thing for
-        // everyone: never your own placement.
+        // moves its own copy of a bot's turret. The Shift+E guard (the placement guard in TeamTurrets.cs)
+        // means the same thing for everyone: never your own placement.
         if (Hotkeys.ShiftHeld && Input.GetKeyDown(KeyCode.E))
         {
             Hotkeys.ShiftEPressedAt = Time.time;
@@ -110,115 +114,6 @@ internal static class Hotkeys
     // triggers is held back - plain E with Shift held for sprinting still places your own sentry.
     internal static float ShiftEPressedAt = -10f;
     internal const float ShiftEPressWindow = 0.25f;
-}
-
-// With sentry placement made instant, the plain E inside Shift+E would also complete the
-// vanilla placement of your own held sentry in the same press. Hold that back for your own sentry
-// only - a bot's placement and X's own call go through.
-//
-// G.EZ-T120 (replacing G.EZ-T116's fixed bot order): plain E with your own sentry in hand places
-// whichever turret the Tool key has selected from the shared team pool (TeamTurrets). While any bot
-// turret is available that's always a bot's - placed at your ghost, through the host, with your own
-// kept in hand, ghost and all, for the next press; your own goes down last, and only then does the
-// postfix below put slot 4 away and return your previous weapon.
-[HarmonyPatch(typeof(SentryGunFirstPerson), nameof(SentryGunFirstPerson.PlaceOnGround))]
-internal static class SentryGunFirstPerson_PlaceOnGround_ModifierGuard
-{
-    // With placement instant, a held E can re-trigger placement on the next frames; the cooldown
-    // (TeamSentryRules.TeamPlaceCooldown, from TeamTurrets.LastTeamPlaceAt) keeps one press from
-    // dumping every remaining turret (and then your own) on the same spot.
-    [HarmonyPrefix]
-    private static bool Prefix(SentryGunFirstPerson __instance)
-    {
-        if (OwnSentryAutoPlace.Placing || !Plugin.BotsDeployOnShiftE.Value) return true;
-        var own = BotDeployAtAim.LocalSentry();
-        if (own == null || own.Pointer != __instance.Pointer) return true; // a bot's placement - never ours to hold back
-
-        // The press itself counts too: the sentry's own update can place it this frame before the
-        // hotkey postfix has stamped ShiftEPressedAt (Unity doesn't order the two components).
-        var pressedNow = Input.GetKeyDown(KeyCode.E);
-        var shiftE = Hotkeys.ShiftHeld && (pressedNow || Time.time - Hotkeys.ShiftEPressedAt <= Hotkeys.ShiftEPressWindow);
-
-        var selectedBot = 0UL;
-        var poolUnknown = false;
-        if (!shiftE)
-        {
-            try
-            {
-                // G.EZ-T124: no fresh word from the host - bot turrets may still be queued, so your
-                // own is held (own-last), not placed as if the pool were empty.
-                poolUnknown = TeamTurrets.PoolUnknown;
-                selectedBot = TeamTurrets.ResolveNow();
-            }
-            catch (Exception e)
-            {
-                // Our own failure, not a placement decision: hold your own rather than risk placing it
-                // ahead of bot turrets that are still queued.
-                Plugin.Logger.LogWarning($"E: couldn't read the team turret pool - placing nothing this press. {e}");
-                return false;
-            }
-        }
-
-        // The decision is GTFO.EZ.Core.TeamSentryRules (unit tested); this only gathers the inputs.
-        switch (GTFO.EZ.Core.TeamSentryRules.Decide(shiftE, Time.time - TeamTurrets.LastTeamPlaceAt, selectedBot != 0, poolUnknown))
-        {
-            case GTFO.EZ.Core.TeamSentryPlacement.HoldOwn:
-                if (poolUnknown && pressedNow) TeamTurrets.ShowUnknown();
-                return false;
-            case GTFO.EZ.Core.TeamSentryPlacement.PlaceBotInstead:
-                // The bot's turret goes down (host) or is asked for (client); either way your own
-                // stays in hand. A refusal just leaves the selection to move on next frame.
-                try
-                {
-                    TeamTurrets.PlaceBot(selectedBot, new Pose(__instance.m_placePos, __instance.m_cameraLookRot), "E");
-                }
-                catch (Exception e)
-                {
-                    Plugin.Logger.LogWarning($"E: couldn't place {TeamTurrets.Label(selectedBot)}. {e}");
-                }
-                return false;
-            default:
-                return true;
-        }
-    }
-}
-
-// The player's own placement already goes through the normal vanilla flow, but switches weapons
-// back to whatever was equipped before pulling out the tool - vanilla leaves you empty-handed in
-// the Tool slot afterward, which this treats as a missed step rather than desired behaviour.
-[HarmonyPatch(typeof(SentryGunFirstPerson), nameof(SentryGunFirstPerson.PlaceOnGround))]
-internal static class SentryGunFirstPerson_PlaceOnGround_Patch
-{
-    [HarmonyPostfix]
-    private static void Postfix(SentryGunFirstPerson __instance, bool __runOriginal)
-    {
-        // Postfixes run even when a prefix skipped the original: when the Shift+E guard held your
-        // own placement back, nothing was placed and you're still aiming the sentry for the bot.
-        if (!__runOriginal) return;
-        try
-        {
-            var localBackpack = PlayerBackpackManager.LocalBackpack;
-            if (localBackpack == null) return;
-            // Pointer, not ==: two Il2Cpp wrappers around the same native object aren't reference-equal.
-            if (!localBackpack.TryGetBackpackItem(InventorySlot.GearClass, out var backpackItem) || backpackItem?.Instance?.Pointer != __instance.Pointer) return;
-
-            if (!PlayerManager.TryGetLocalPlayerAgent(out var localAgent) || localAgent?.Inventory == null) return;
-            // Only when you were actually holding the sentry - X places it from the backpack while
-            // you hold something else, and that weapon must stay in your hands.
-            if (localAgent.Inventory.WieldedSlot != InventorySlot.GearClass) return;
-            var lastSlot = InventorySlot.None;
-            if (!localBackpack.GetLastEquippedGear(ref lastSlot) || lastSlot == InventorySlot.None || lastSlot == InventorySlot.GearClass) return;
-            if (!localBackpack.TryGetBackpackItem(lastSlot, out var previousItem) || previousItem?.Instance == null) return;
-            var previousEquippable = previousItem.Instance.TryCast<ItemEquippable>();
-            if (previousEquippable == null) return;
-
-            localAgent.Inventory.SyncWieldItem(previousEquippable);
-        }
-        catch (Exception e)
-        {
-            Plugin.Logger.LogWarning($"Instant Sentry Placement: couldn't switch back to your previous weapon after placing. {e}");
-        }
-    }
 }
 
 internal static class Bots
@@ -450,8 +345,8 @@ internal static class QuickDropAll
 // OwnSentryAutoPickup below - the reverse of X's own half.
 internal static class PickupAllBotTools
 {
-    // The SNet lookups of the bots whose turret was recalled (TeamTurretNet checks they're back in the
-    // pool a moment later - EnsureBackInPool - and only then tells the team).
+    // The SNet lookups of the bots whose turret was recalled (TeamTurretCounts checks they're back in
+    // the pool a moment later - EnsureBackInPool - and only then tells the team).
     internal static List<ulong> Activate()
     {
         var recalled = new List<ulong>();
@@ -509,44 +404,6 @@ internal static class PickupAllBotTools
 
         Plugin.Logger.LogInfo($"Z: recalled {recalled.Count} bot sentry(s) of {placed.Length} placed in the level.");
         return recalled;
-    }
-
-    // G.EZ-T124: whether the bot AI's PickUpItem clears the backpack's deployed flag isn't something
-    // the interop stubs show, and the pool counts a bot whose flag is still set as down - so a recalled
-    // turret could stay out of the pool for good. Checked a moment after the recall: if no placed
-    // sentry of this bot's is left in the level but its backpack still says deployed, the flag is
-    // cleared (TeamTurretPool.ClearDeployedAfterRecall). Never while its turret is still standing -
-    // that would let a second one go down. True when the bot's turret is back in the pool.
-    internal static bool EnsureBackInPool(ulong lookup, float secondsSinceRecall)
-    {
-        try
-        {
-            if (!Bots.Find(lookup, out _, out var backpack, out _, out var isSentry) || backpack == null || !isSentry) return false;
-            var deployed = backpack.IsDeployed(InventorySlot.GearClass);
-            if (!deployed) return true;
-
-            var standing = false;
-            foreach (var obj in UnityEngine.Object.FindObjectsOfType(Il2CppInterop.Runtime.Il2CppType.Of<SentryGunInstance>()))
-            {
-                var owner = obj?.TryCast<SentryGunInstance>()?.m_belongsToBackpack;
-                if (owner != null && owner.Pointer == backpack.Pointer) { standing = true; break; }
-            }
-
-            if (GTFO.EZ.Core.TeamTurretPool.ClearDeployedAfterRecall(deployed, standing, secondsSinceRecall))
-            {
-                backpack.SetDeployed(InventorySlot.GearClass, false);
-                Bots.InvalidateSentries();
-                Plugin.Logger.LogInfo($"Z: {TeamTurrets.Label(lookup)} was picked up but its backpack still said deployed - cleared, it's back in the pool.");
-                return true;
-            }
-            if (standing) Plugin.Logger.LogWarning($"Z: {TeamTurrets.Label(lookup)} is still standing after the recall - left out of the pool.");
-            return false;
-        }
-        catch (Exception e)
-        {
-            Plugin.Logger.LogWarning($"Z: couldn't check {TeamTurrets.Label(lookup)} came back. {e}");
-            return false;
-        }
     }
 }
 

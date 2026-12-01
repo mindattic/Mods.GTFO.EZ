@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using BepInEx.Unity.IL2CPP;
-using GTFO.API;
 using GTFO.EZ.Core;
+using HarmonyLib;
 using MindAttic.GTFO.Shared;
 using Player;
 using SNetwork;
@@ -30,13 +30,8 @@ namespace GTFO.EZ.Patches;
 // Requests are handled one at a time, so of two players asking for the same bot turret the first wins
 // and the second is refused. However you cut it, the turrets the team brought in are the only ones placed.
 //
-// G.EZ-T124: the counts are the same on every machine. A client that has no fresh word from the host
-// shows "Team turret pool unavailable (host)" and keeps holding its own (own-last) instead of
-// counting 0 bot turrets; a host that says its pool is off - or never sends one - means your own
-// places like vanilla. Pool states carry a sequence number (a late one can't undo a placement), a
-// request stays pending until the host answers that request id, a successful answer marks the bot
-// down right away, refusals say why (taken / failed / off), and every placement, failure and Z recall
-// is announced in every player's event log with how many bot turrets are left.
+// The pool's wire is TeamTurretNet; what a client knows of the host's pool (live / unknown / off), the
+// counts and the team-wide notices are TeamTurretCounts (G.EZ-T149, G.EZ-T124).
 internal static class TeamTurrets
 {
     internal sealed class Entry
@@ -56,10 +51,6 @@ internal static class TeamTurrets
     private static bool _offShown;
 
     internal static float LastTeamPlaceAt => _lastTeamPlaceAt;
-
-    // The host runs the pool itself; a client goes by what the host has told it.
-    internal static HostPoolStatus Status => SNet.IsMaster ? HostPoolStatus.Live : TeamTurretNet.Status;
-    internal static bool PoolUnknown => Status == HostPoolStatus.Unknown;
 
     internal static string Label(ulong bot) => bot == 0 ? "your turret" : $"{Bots.NameOf(bot)}'s turret";
 
@@ -81,7 +72,7 @@ internal static class TeamTurrets
     internal static List<Entry> Build()
     {
         var list = new List<Entry> { new Entry { Bot = 0, Name = Label(0) } };
-        var status = Status;
+        var status = TeamTurretCounts.Status;
 
         if (SNet.IsMaster)
         {
@@ -137,7 +128,7 @@ internal static class TeamTurrets
 
         var wielded = agent.Inventory.WieldedSlot;
         var wieldingOwnSentry = wielded == InventorySlot.GearClass && BotDeployAtAim.LocalSentry() != null;
-        var status = Status;
+        var status = TeamTurretCounts.Status;
 
         var entries = Build();
         var available = Availability(entries);
@@ -185,7 +176,7 @@ internal static class TeamTurrets
     {
         if (status == HostPoolStatus.Unknown)
         {
-            ShowUnknown();
+            TeamTurretCounts.ShowUnknown();
             return;
         }
         if (status == HostPoolStatus.Off)
@@ -198,8 +189,6 @@ internal static class TeamTurrets
         var index = _hasSelection ? IndexOf(entries, _selected) : TeamTurretPool.None;
         MessageHelper.Show(index < 0 ? "No turrets left to place" : $"Turret: {Describe(entries, available, index)}", MessageType.Center, 3f);
     }
-
-    internal static void ShowUnknown() => MessageHelper.Show(TeamTurretMessages.Unknown, MessageType.Center, 2.5f);
 
     // "Woods's turret  [1/2] - 2 bot turrets before yours", or "your turret (last one)".
     private static string Describe(List<Entry> entries, bool[] available, int index)
@@ -226,7 +215,7 @@ internal static class TeamTurrets
             var actor = SNet.LocalPlayer != null ? SNet.LocalPlayer.Lookup : 0UL;
             var result = TeamTurretNet.HostPlaceAndAnnounce(actor, bot, pose, logTag, out _);
             ok = result == TurretPlaceResult.Placed;
-            if (!ok) OnRefused(bot, result);
+            if (!ok) TeamTurretCounts.ShowRefused(bot, result);
         }
         else
         {
@@ -282,9 +271,9 @@ internal static class TeamTurrets
     // your held sentry's placement ghost.
     internal static void ShiftE()
     {
-        if (PoolUnknown)
+        if (TeamTurretCounts.PoolUnknown)
         {
-            ShowUnknown();
+            TeamTurretCounts.ShowUnknown();
             return;
         }
         var entries = Build();
@@ -292,7 +281,7 @@ internal static class TeamTurrets
         if (pick == TeamTurretPool.None)
         {
             Plugin.Logger.LogInfo("Shift+E: no bot turret left to place.");
-            MessageHelper.Show(Status == HostPoolStatus.Off ? TeamTurretMessages.HostOff : "No bot turrets left to place", MessageType.Center, 2.5f);
+            MessageHelper.Show(TeamTurretCounts.Status == HostPoolStatus.Off ?TeamTurretMessages.HostOff : "No bot turrets left to place", MessageType.Center, 2.5f);
             return;
         }
 
@@ -316,10 +305,10 @@ internal static class TeamTurrets
     // X: every available bot turret first, then your own - the same own-last order as E.
     internal static void QuickDrop(Pose pose)
     {
-        if (PoolUnknown)
+        if (TeamTurretCounts.PoolUnknown)
         {
             // Bot turrets may still be queued: your own isn't dropped ahead of them.
-            ShowUnknown();
+            TeamTurretCounts.ShowUnknown();
             return;
         }
         var entries = Build();
@@ -336,532 +325,79 @@ internal static class TeamTurrets
         }
         if (OwnSentryAutoPlace.TryPlaceAt(pose)) Plugin.Logger.LogInfo("X: placed your sentry.");
     }
-
-    internal static void OnRefused(ulong bot, TurretPlaceResult reason) =>
-        MessageHelper.Show(TeamTurretMessages.Refused(reason, Label(bot), TeamTurretPool.FailedCooldownSeconds), MessageType.Center, 2.5f);
 }
 
-// Bots belong to the host: a client asks the host to place a bot's turret, and learns which bot
-// turrets are down from the host's broadcast (sent on every change and once a second, numbered).
-// G.EZ-T124: a client with no fresh broadcast treats the pool as unknown (holds its own), not empty;
-// the event names carry a version so a GTFO.EZ build from before the change (different packet shapes)
-// is simply "host doesn't run the pool" rather than a misread packet.
-internal static class TeamTurretNet
+// With sentry placement made instant, the plain E inside Shift+E would also complete the
+// vanilla placement of your own held sentry in the same press. Hold that back for your own sentry
+// only - a bot's placement and X's own call go through.
+//
+// G.EZ-T120 (replacing G.EZ-T116's fixed bot order): plain E with your own sentry in hand places
+// whichever turret the Tool key has selected from the shared team pool (TeamTurrets). While any bot
+// turret is available that's always a bot's - placed at your ghost, through the host, with your own
+// kept in hand, ghost and all, for the next press; your own goes down last, and only then does the
+// switch-back postfix (SentryInstantPlacementPatch.cs) put slot 4 away and return your previous weapon.
+[HarmonyPatch(typeof(SentryGunFirstPerson), nameof(SentryGunFirstPerson.PlaceOnGround))]
+internal static class SentryGunFirstPerson_PlaceOnGround_ModifierGuard
 {
-    private const string StateEvent = "GTFO.EZ.TeamTurrets.State.v2";
-    private const string RequestEvent = "GTFO.EZ.TeamTurrets.Request.v2";
-    private const string ResultEvent = "GTFO.EZ.TeamTurrets.Result.v2";
-    private const string TeamEvent = "GTFO.EZ.TeamTurrets.Event.v2";
-    private const byte KindPlace = 1;
-    private const byte KindRecallBots = 2;
-    private const byte EventPlaced = 1;
-    private const byte EventRecalled = 2;
-    private const byte EventFailed = 3;
-    private const byte FlagEnabled = 1;
-    private const int MaxBots = 4;
-    private const float HeartbeatSeconds = 1f;
-
-    private struct PoolState
+    // With placement instant, a held E can re-trigger placement on the next frames; the cooldown
+    // (TeamSentryRules.TeamPlaceCooldown, from TeamTurrets.LastTeamPlaceAt) keeps one press from
+    // dumping every remaining turret (and then your own) on the same spot.
+    [HarmonyPrefix]
+    private static bool Prefix(SentryGunFirstPerson __instance)
     {
-        public uint Seq;
-        public byte Flags;
-        public byte Count;
-        public byte DeployedMask;
-        public byte CoolingMask;
-        public ulong Bot0, Bot1, Bot2, Bot3;
-    }
+        if (OwnSentryAutoPlace.Placing || !Plugin.BotsDeployOnShiftE.Value) return true;
+        var own = BotDeployAtAim.LocalSentry();
+        if (own == null || own.Pointer != __instance.Pointer) return true; // a bot's placement - never ours to hold back
 
-    private struct Request
-    {
-        public byte Kind;
-        public byte OwnToo;
-        public uint Id;
-        public ulong Bot;
-        public float Px, Py, Pz, Rx, Ry, Rz, Rw;
-    }
+        // The press itself counts too: the sentry's own update can place it this frame before the
+        // hotkey postfix has stamped ShiftEPressedAt (Unity doesn't order the two components).
+        var pressedNow = Input.GetKeyDown(KeyCode.E);
+        var shiftE = Hotkeys.ShiftHeld && (pressedNow || Time.time - Hotkeys.ShiftEPressedAt <= Hotkeys.ShiftEPressWindow);
 
-    private struct Result
-    {
-        public ulong Requester;
-        public ulong Bot;
-        public uint RequestId;
-        public uint StateSeq;
-        public byte Reason;
-    }
-
-    private struct TeamNotice
-    {
-        public byte Kind;
-        public byte Count;
-        public byte Left;
-        public byte OwnToo;
-        public ulong Actor;
-        public ulong Bot;
-    }
-
-    internal sealed class ViewEntry
-    {
-        public ulong Bot;
-        public bool Deployed;
-        public bool Cooling;
-    }
-
-    private sealed class RecallBatch
-    {
-        public ulong Actor;
-        public bool OwnToo;
-        public float At;
-        public readonly List<ulong> Bots = new();
-    }
-
-    private static bool _registered;
-
-    // Host side.
-    private static uint _hostSeq;                 // never reset: a client compares against it across levels
-    private static float _nextHeartbeat;
-    private static PoolState _lastSent;
-    private static readonly Dictionary<ulong, float> _failedUntil = new();
-    private static readonly List<RecallBatch> _recalls = new();
-    private static readonly Dictionary<ulong, bool> _seenDeployed = new();   // each bot's turret as of the last tick
-
-    // Client side.
-    private static readonly List<ViewEntry> _hostView = new();
-    private static bool _haveState;
-    private static bool _haveSeq;
-    private static uint _lastSeq;
-    private static bool _hostEnabled;
-    private static float _lastStateAt = -100f;
-    private static ulong _stateMaster;
-    private static uint _nextRequestId;
-    private static readonly Dictionary<ulong, (uint Id, float SentAt)> _pending = new();
-
-    // Level tracking.
-    private static IntPtr _levelKey = IntPtr.Zero;
-    private static bool _leftLevel = true;
-    private static float _levelStartAt;
-
-    internal static IReadOnlyList<ViewEntry> HostView => _hostView;
-    internal static bool Pending(ulong bot) => _pending.ContainsKey(bot);
-    internal static bool HostCooling(ulong bot) => _failedUntil.TryGetValue(bot, out var until) && Time.unscaledTime < until;
-
-    internal static HostPoolStatus Status => TeamTurretPool.ClientPoolStatus(
-        _haveState, Time.unscaledTime - _lastStateAt, _hostEnabled, Time.unscaledTime - _levelStartAt);
-
-    // Every frame for the local player. True when a new level (or a new host) started and the last
-    // one's state was dropped - the caller resets its own selection then.
-    internal static bool Tick(IntPtr localAgent, bool enabled)
-    {
-        Register();
-        var reset = TrackLevel(localAgent);
-
-        if (SNet.IsMaster)
+        var selectedBot = 0UL;
+        var poolUnknown = false;
+        if (!shiftE)
         {
-            if (enabled)
+            try
             {
-                VerifyRecalls();
-                AnnounceBotOwnPlacements();
+                // G.EZ-T124: no fresh word from the host - bot turrets may still be queued, so your
+                // own is held (own-last), not placed as if the pool were empty.
+                poolUnknown = TeamTurretCounts.PoolUnknown;
+                selectedBot = TeamTurrets.ResolveNow();
             }
-            var state = Snapshot(enabled);
-            if (Time.unscaledTime >= _nextHeartbeat || !Same(state, _lastSent)) Send(state);
-            return reset;
-        }
-
-        // A client: a different host than the one the view came from means that view is meaningless.
-        var master = SNet.Master;
-        if (_haveState && master != null && master.Lookup != _stateMaster)
-        {
-            ResetClient();
-            _levelStartAt = Time.unscaledTime;
-            reset = true;
-        }
-        ExpirePending();
-        return reset;
-    }
-
-    // The pool switched off on this machine: the host still says so (so clients place their own
-    // instead of waiting), and still answers requests (with Disabled).
-    internal static void TickDisabled()
-    {
-        if (!PlayerManager.TryGetLocalPlayerAgent(out var agent) || agent == null) return;
-        Tick(agent.Pointer, enabled: false);
-    }
-
-    private static bool TrackLevel(IntPtr localAgent)
-    {
-        var inLevel = GameStateManager.CurrentStateName == eGameStateName.InLevel;
-        if (!inLevel)
-        {
-            _leftLevel = true;
-            return false;
-        }
-        if (!_leftLevel && localAgent == _levelKey) return false;
-
-        _leftLevel = false;
-        _levelKey = localAgent;
-        _levelStartAt = Time.unscaledTime;
-        ResetClient();
-        _failedUntil.Clear();
-        _recalls.Clear();
-        _seenDeployed.Clear();
-        _nextHeartbeat = 0f;
-        return true;
-    }
-
-    private static void ResetClient()
-    {
-        _hostView.Clear();
-        _haveState = false;
-        _haveSeq = false;
-        _lastSeq = 0;
-        _hostEnabled = false;
-        _lastStateAt = -100f;
-        _stateMaster = 0;
-        _pending.Clear();
-    }
-
-    private static void ExpirePending()
-    {
-        if (_pending.Count == 0) return;
-        List<ulong>? expired = null;
-        foreach (var kv in _pending)
-            if (TeamTurretPool.RequestTimedOut(Time.unscaledTime - kv.Value.SentAt)) (expired ??= new()).Add(kv.Key);
-        if (expired == null) return;
-        foreach (var bot in expired)
-        {
-            _pending.Remove(bot);
-            Plugin.Logger.LogInfo($"Team turrets: no answer from the host about {TeamTurrets.Label(bot)}.");
-            MessageHelper.Show($"No answer from the host about {TeamTurrets.Label(bot)}", MessageType.Center, 2.5f);
-        }
-    }
-
-    internal static void BroadcastNow()
-    {
-        if (SNet.IsMaster) Send(Snapshot(Plugin.BotsDeployOnShiftE.Value));
-    }
-
-    private static uint Send(PoolState state)
-    {
-        state.Seq = ++_hostSeq;
-        try
-        {
-            NetworkAPI.InvokeEvent(StateEvent, state);
-        }
-        catch (Exception e)
-        {
-            Plugin.Logger.LogWarning($"Team turrets: couldn't send the pool state. {e}");
-        }
-        _lastSent = state;
-        _nextHeartbeat = Time.unscaledTime + HeartbeatSeconds;
-        return state.Seq;
-    }
-
-    private static PoolState Snapshot(bool enabled)
-    {
-        var state = new PoolState { Flags = enabled ? FlagEnabled : (byte)0 };
-        if (!enabled) return state;
-        foreach (var b in Bots.Sentries())
-        {
-            if (state.Count >= MaxBots) break;
-            switch (state.Count)
+            catch (Exception e)
             {
-                case 0: state.Bot0 = b.Lookup; break;
-                case 1: state.Bot1 = b.Lookup; break;
-                case 2: state.Bot2 = b.Lookup; break;
-                default: state.Bot3 = b.Lookup; break;
+                // Our own failure, not a placement decision: hold your own rather than risk placing it
+                // ahead of bot turrets that are still queued.
+                Plugin.Logger.LogWarning($"E: couldn't read the team turret pool - placing nothing this press. {e}");
+                return false;
             }
-            if (b.Deployed) state.DeployedMask |= (byte)(1 << state.Count);
-            if (HostCooling(b.Lookup)) state.CoolingMask |= (byte)(1 << state.Count);
-            state.Count++;
-        }
-        return state;
-    }
-
-    // Seq left out: it's new on every send.
-    private static bool Same(PoolState a, PoolState b) =>
-        a.Flags == b.Flags && a.Count == b.Count && a.DeployedMask == b.DeployedMask && a.CoolingMask == b.CoolingMask
-        && a.Bot0 == b.Bot0 && a.Bot1 == b.Bot1 && a.Bot2 == b.Bot2 && a.Bot3 == b.Bot3;
-
-    // Bot turrets the whole team can still place, as the host sees them now.
-    private static int HostBotsLeft()
-    {
-        var n = 0;
-        foreach (var b in Bots.Sentries()) if (!b.Deployed && !HostCooling(b.Lookup)) n++;
-        return n;
-    }
-
-    // A bot that puts its own turret down (its AI, not a player's request) changes the count for
-    // everyone, so it's told to everyone like any other placement. Pool placements and recalls are
-    // announced where they happen; they only move a bot's flag, which is tracked here every tick.
-    private static void AnnounceBotOwnPlacements()
-    {
-        foreach (var b in Bots.Sentries())
-        {
-            if (_seenDeployed.TryGetValue(b.Lookup, out var was) && !was && b.Deployed && !HostCooling(b.Lookup))
-                Announce(new TeamNotice { Kind = EventPlaced, Actor = b.Lookup, Bot = b.Lookup, Left = (byte)HostBotsLeft() });
-            _seenDeployed[b.Lookup] = b.Deployed;
-        }
-    }
-
-    // On the host: one bot placement for anyone (the host's own press, or a client's request), then
-    // the new state to everyone and the line every event log shows. Returns the reason for the requester.
-    // The new state goes out before the announcement and before the requester's answer, which names
-    // its sequence number (stateSeq) so the requester can drop anything older that arrives late.
-    internal static TurretPlaceResult HostPlaceAndAnnounce(ulong actor, ulong bot, Pose pose, string logTag, out uint stateSeq)
-    {
-        var result = TeamTurrets.HostPlaceBot(bot, pose, logTag);
-        if (result == TurretPlaceResult.Failed) _failedUntil[bot] = Time.unscaledTime + TeamTurretPool.FailedCooldownSeconds;
-        stateSeq = Send(Snapshot(Plugin.BotsDeployOnShiftE.Value));
-        foreach (var b in Bots.Sentries()) _seenDeployed[b.Lookup] = b.Deployed;
-        if (result == TurretPlaceResult.Failed)
-            Announce(new TeamNotice { Kind = EventFailed, Actor = actor, Bot = bot, Left = (byte)HostBotsLeft() });
-        else if (result == TurretPlaceResult.Placed)
-            Announce(new TeamNotice { Kind = EventPlaced, Actor = actor, Bot = bot, Left = (byte)HostBotsLeft() });
-        return result;
-    }
-
-    // On the host: Z, the host's own or a client's. The bots' turrets go back now; whether each really
-    // came back into the pool is checked RecallVerifySeconds later (VerifyRecalls), and only then is it
-    // announced, so the count everyone sees is the real one.
-    internal static void HostRecall(ulong actor, bool ownToo)
-    {
-        if (!SNet.IsMaster) return;
-        var batch = new RecallBatch { Actor = actor, OwnToo = ownToo, At = Time.unscaledTime };
-        batch.Bots.AddRange(PickupAllBotTools.Activate());
-        Bots.InvalidateSentries();
-        BroadcastNow();
-        if (batch.Bots.Count > 0 || ownToo) _recalls.Add(batch);
-    }
-
-    private static void VerifyRecalls()
-    {
-        if (_recalls.Count == 0) return;
-        var now = Time.unscaledTime;
-        for (var i = _recalls.Count - 1; i >= 0; i--)
-        {
-            var batch = _recalls[i];
-            if (now - batch.At < TeamTurretPool.RecallVerifySeconds) continue;
-            _recalls.RemoveAt(i);
-
-            var back = 0;
-            foreach (var lookup in batch.Bots)
-                if (PickupAllBotTools.EnsureBackInPool(lookup, now - batch.At)) back++;
-            Bots.InvalidateSentries();
-            BroadcastNow();
-            Announce(new TeamNotice { Kind = EventRecalled, Actor = batch.Actor, Count = (byte)back, OwnToo = (byte)(batch.OwnToo ? 1 : 0), Left = (byte)HostBotsLeft() });
-        }
-    }
-
-    private static void Announce(TeamNotice notice)
-    {
-        try
-        {
-            NetworkAPI.InvokeEvent(TeamEvent, notice);
-        }
-        catch (Exception e)
-        {
-            Plugin.Logger.LogWarning($"Team turrets: couldn't tell the team. {e}");
-        }
-        ShowNotice(notice);
-    }
-
-    private static void ShowNotice(TeamNotice n)
-    {
-        var you = SNet.LocalPlayer != null && n.Actor == SNet.LocalPlayer.Lookup;
-        var actor = you ? "You" : Bots.PlayerName(n.Actor);
-        var text = n.Kind switch
-        {
-            EventPlaced => TeamTurretMessages.Placed(actor, TeamTurrets.Label(n.Bot), n.Left),
-            EventRecalled => TeamTurretMessages.Recalled(actor, n.Count, n.OwnToo != 0, n.Left, you),
-            EventFailed => TeamTurrets.Capital(TeamTurretMessages.Failed(TeamTurrets.Label(n.Bot), TeamTurretPool.FailedCooldownSeconds)),
-            _ => null,
-        };
-        if (text != null) MessageHelper.Show(text, MessageType.EventLog);
-    }
-
-    internal static bool RequestPlace(ulong bot, Pose pose)
-    {
-        var master = SNet.Master;
-        if (master == null) return false;
-        Register();
-        var id = ++_nextRequestId;
-        try
-        {
-            NetworkAPI.InvokeEvent(RequestEvent, new Request
-            {
-                Kind = KindPlace, Id = id, Bot = bot,
-                Px = pose.position.x, Py = pose.position.y, Pz = pose.position.z,
-                Rx = pose.rotation.x, Ry = pose.rotation.y, Rz = pose.rotation.z, Rw = pose.rotation.w,
-            }, master);
-        }
-        catch (Exception e)
-        {
-            Plugin.Logger.LogWarning($"Team turrets: couldn't ask the host to place {TeamTurrets.Label(bot)}. {e}");
-            return false;
-        }
-        _pending[bot] = (id, Time.unscaledTime);
-        return true;
-    }
-
-    // A client's Z: the host recalls the bots (they're its) and tells everyone; true when it was asked.
-    internal static bool RequestRecallBots(bool ownToo)
-    {
-        var master = SNet.Master;
-        if (master == null || Status != HostPoolStatus.Live) return false;
-        Register();
-        try
-        {
-            NetworkAPI.InvokeEvent(RequestEvent, new Request { Kind = KindRecallBots, OwnToo = (byte)(ownToo ? 1 : 0), Id = ++_nextRequestId }, master);
-            return true;
-        }
-        catch (Exception e)
-        {
-            Plugin.Logger.LogWarning($"Team turrets: couldn't ask the host to recall the bots' turrets. {e}");
-            return false;
-        }
-    }
-
-    private static void Register()
-    {
-        if (_registered) return;
-        _registered = true;
-        if (!NetworkAPI.IsEventRegistered(StateEvent)) RemoteEvents.Register<PoolState>(StateEvent, OnState);
-        if (!NetworkAPI.IsEventRegistered(RequestEvent)) RemoteEvents.Register<Request>(RequestEvent, OnRequest);
-        if (!NetworkAPI.IsEventRegistered(ResultEvent)) RemoteEvents.Register<Result>(ResultEvent, OnResult);
-        if (!NetworkAPI.IsEventRegistered(TeamEvent)) RemoteEvents.Register<TeamNotice>(TeamEvent, OnNotice);
-    }
-
-    private static bool FromMaster(ulong sender)
-    {
-        if (SNet.IsMaster) return false;
-        var master = SNet.Master;
-        return master != null && master.Lookup == sender;
-    }
-
-    // On a client: the host's bot turrets, if this state is newer than the last one taken.
-    private static void OnState(ulong sender, PoolState state)
-    {
-        if (!FromMaster(sender)) return;
-        if (_haveState && sender != _stateMaster) ResetClient();
-        if (!TeamTurretPool.IsNewerState(_haveSeq, _lastSeq, state.Seq)) return;
-
-        _haveSeq = true;
-        _lastSeq = state.Seq;
-        _haveState = true;
-        _stateMaster = sender;
-        _lastStateAt = Time.unscaledTime;
-        _hostEnabled = (state.Flags & FlagEnabled) != 0;
-
-        _hostView.Clear();
-        for (var i = 0; i < Math.Min((int)state.Count, MaxBots); i++)
-        {
-            var bot = i switch { 0 => state.Bot0, 1 => state.Bot1, 2 => state.Bot2, _ => state.Bot3 };
-            var deployed = (state.DeployedMask & (1 << i)) != 0;
-            _hostView.Add(new ViewEntry { Bot = bot, Deployed = deployed, Cooling = (state.CoolingMask & (1 << i)) != 0 });
-            if (deployed) _pending.Remove(bot);
-        }
-    }
-
-    // On the host: a client wants a bot's turret placed (or every bot's recalled).
-    private static void OnRequest(ulong sender, Request request)
-    {
-        if (!SNet.IsMaster) return;
-        if (!Plugin.BotsDeployOnShiftE.Value)
-        {
-            if (request.Kind == KindPlace) Reply(sender, request, TurretPlaceResult.Disabled, _hostSeq);
-            return;
         }
 
-        if (request.Kind == KindRecallBots)
+        // The decision is GTFO.EZ.Core.TeamSentryRules (unit tested); this only gathers the inputs.
+        switch (GTFO.EZ.Core.TeamSentryRules.Decide(shiftE, Time.time - TeamTurrets.LastTeamPlaceAt, selectedBot != 0, poolUnknown))
         {
-            HostRecall(sender, request.OwnToo != 0);
-            return;
+            case GTFO.EZ.Core.TeamSentryPlacement.HoldOwn:
+                if (poolUnknown && pressedNow) TeamTurretCounts.ShowUnknown();
+                return false;
+            case GTFO.EZ.Core.TeamSentryPlacement.PlaceBotInstead:
+                // The bot's turret goes down (host) or is asked for (client); either way your own
+                // stays in hand. A refusal just leaves the selection to move on next frame.
+                try
+                {
+                    TeamTurrets.PlaceBot(selectedBot, new Pose(__instance.m_placePos, __instance.m_cameraLookRot), "E");
+                }
+                catch (Exception e)
+                {
+                    Plugin.Logger.LogWarning($"E: couldn't place {TeamTurrets.Label(selectedBot)}. {e}");
+                }
+                return false;
+            default:
+                return true;
         }
-        if (request.Kind != KindPlace) return;
-
-        var position = new Vector3(request.Px, request.Py, request.Pz);
-        var rotation = new Quaternion(request.Rx, request.Ry, request.Rz, request.Rw);
-        var tag = $"Request from {Bots.PlayerName(sender)}";
-        TurretPlaceResult result;
-        uint seq;
-        if (Finite(position) && Finite(rotation))
-        {
-            result = HostPlaceAndAnnounce(sender, request.Bot, new Pose(position, Normalized(rotation)), tag, out seq);
-        }
-        else
-        {
-            // A garbled spot: Failed like any other, so the requester's message (sits out) is true.
-            Plugin.Logger.LogInfo($"{tag}: refused {TeamTurrets.Label(request.Bot)} - not a valid spot.");
-            result = TurretPlaceResult.Failed;
-            _failedUntil[request.Bot] = Time.unscaledTime + TeamTurretPool.FailedCooldownSeconds;
-            seq = Send(Snapshot(true));
-            Announce(new TeamNotice { Kind = EventFailed, Actor = sender, Bot = request.Bot, Left = (byte)HostBotsLeft() });
-        }
-        Reply(sender, request, result, seq);
-    }
-
-    private static void Reply(ulong requester, Request request, TurretPlaceResult reason, uint stateSeq)
-    {
-        try
-        {
-            NetworkAPI.InvokeEvent(ResultEvent, new Result { Requester = requester, Bot = request.Bot, RequestId = request.Id, StateSeq = stateSeq, Reason = (byte)reason });
-        }
-        catch (Exception e)
-        {
-            Plugin.Logger.LogWarning($"Team turrets: couldn't answer a placement request. {e}");
-        }
-    }
-
-    // On a client: the host's answer to our own request.
-    private static void OnResult(ulong sender, Result result)
-    {
-        if (!FromMaster(sender)) return;
-        if (SNet.LocalPlayer == null || result.Requester != SNet.LocalPlayer.Lookup) return;
-
-        // Only this request's answer settles its pending entry - not an older request's, not a timer.
-        if (_pending.TryGetValue(result.Bot, out var p) && p.Id == result.RequestId) _pending.Remove(result.Bot);
-
-        // States older than the one that reflects this answer are dropped from now on.
-        var floor = result.StateSeq - 1;
-        if (TeamTurretPool.IsNewerState(_haveSeq, _lastSeq, floor))
-        {
-            _haveSeq = true;
-            _lastSeq = floor;
-        }
-
-        var reason = (TurretPlaceResult)result.Reason;
-        if (reason == TurretPlaceResult.Placed || reason == TurretPlaceResult.Taken)
-        {
-            // Down either way: mark it now rather than wait for the state packet.
-            foreach (var v in _hostView) if (v.Bot == result.Bot) v.Deployed = true;
-        }
-        else if (reason == TurretPlaceResult.Failed)
-        {
-            foreach (var v in _hostView) if (v.Bot == result.Bot) v.Cooling = true;
-        }
-        else if (reason == TurretPlaceResult.Disabled)
-        {
-            _hostEnabled = false;
-        }
-        // A Failed is in everyone's event log too; the requester also gets the reason centre-screen.
-        if (reason != TurretPlaceResult.Placed) TeamTurrets.OnRefused(result.Bot, reason);
-    }
-
-    // On a client: a placement, failure or recall by anyone, from the host.
-    private static void OnNotice(ulong sender, TeamNotice notice)
-    {
-        if (!FromMaster(sender)) return;
-        ShowNotice(notice);
-    }
-
-    private static bool Finite(Vector3 v) => float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);
-    private static bool Finite(Quaternion q) => float.IsFinite(q.x) && float.IsFinite(q.y) && float.IsFinite(q.z) && float.IsFinite(q.w);
-
-    private static Quaternion Normalized(Quaternion q)
-    {
-        var m = Mathf.Sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
-        return m < 1e-4f ? Quaternion.identity : new Quaternion(q.x / m, q.y / m, q.z / m, q.w / m);
     }
 }
+
 
 // GTFO.EZ.AbsurdWeapons' GearCycler also listens to the Tool key - pressed again with slot 4 in
 // hand, it swaps the tool for one of its own - but only while its End toggle has it switched on.

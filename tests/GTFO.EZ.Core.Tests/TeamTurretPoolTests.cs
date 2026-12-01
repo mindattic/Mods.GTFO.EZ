@@ -7,6 +7,7 @@ namespace GTFO.EZ.Core.Tests;
 
 // G.EZ-T120: the shared team turret pool. Entry 0 is your own sentry, 1.. the bots' (host order).
 // The game can't run headless, so the decisions live in GTFO.EZ.Core and the plugin only gathers inputs.
+// The counts, notices and host status are TurretCountTests.cs (G.EZ-T149).
 [TestFixture]
 public class TeamTurretPoolTests
 {
@@ -110,26 +111,6 @@ public class TeamTurretPoolTests
         Assert.That(TeamTurretPool.ClientBotAvailable(HostPoolStatus.Live, false, false, true), Is.False, "already asked the host for it");
     }
 
-    // G.EZ-T124 (a): no word from the host is "unknown", never "0 bot turrets".
-    [Test]
-    public void PoolStatus_NothingYet_IsUnknown_ThenOffAfterTheGrace()
-    {
-        Assert.That(TeamTurretPool.ClientPoolStatus(false, 999f, false, secondsInLevel: 0.5f), Is.EqualTo(HostPoolStatus.Unknown));
-        Assert.That(TeamTurretPool.ClientPoolStatus(false, 999f, false, TeamTurretPool.NoHostPoolSeconds), Is.EqualTo(HostPoolStatus.Off), "a host without the pool (no GTFO.EZ, older build)");
-    }
-
-    [Test]
-    public void PoolStatus_Fresh_IsLive_Stale_IsUnknown_LongGone_IsOff()
-    {
-        Assert.That(TeamTurretPool.ClientPoolStatus(true, 0.5f, true, 60f), Is.EqualTo(HostPoolStatus.Live));
-        Assert.That(TeamTurretPool.ClientPoolStatus(true, TeamTurretPool.HostStateFreshSeconds, true, 60f), Is.EqualTo(HostPoolStatus.Unknown));
-        Assert.That(TeamTurretPool.ClientPoolStatus(true, TeamTurretPool.NoHostPoolSeconds, true, 60f), Is.EqualTo(HostPoolStatus.Off));
-    }
-
-    [Test]
-    public void PoolStatus_HostSaysOff_IsOff() =>
-        Assert.That(TeamTurretPool.ClientPoolStatus(true, 0.1f, false, 1f), Is.EqualTo(HostPoolStatus.Off));
-
     // Unknown: your own is held (own-last) - even with no bot turret visible.
     [Test]
     public void Own_NotSelectableWhilePoolUnknown_SelectableWhenHostHasNoPool()
@@ -198,36 +179,6 @@ public class TeamTurretPoolTests
         foreach (var cooling in new[] { false, true })
             if (TeamTurretPool.HostDecide(true, found, sentry, deployed, cooling) == TurretPlaceResult.Placed)
                 Assert.That(TeamTurretPool.HostAccepts(found, sentry, deployed), Is.True);
-    }
-
-    [Test]
-    public void Refused_SaysWhy()
-    {
-        Assert.That(TeamTurretMessages.Refused(TurretPlaceResult.Taken, "Woods's turret", 5f), Is.EqualTo("Someone else got Woods's turret first"));
-        Assert.That(TeamTurretMessages.Refused(TurretPlaceResult.Failed, "Woods's turret", 5f), Is.EqualTo("Woods's turret couldn't be placed - out of the pool for 5 s"));
-        Assert.That(TeamTurretMessages.Refused(TurretPlaceResult.Disabled, "Woods's turret", 5f), Does.Contain("switched off"));
-    }
-
-    // (d) the team-wide lines.
-    [Test]
-    public void TeamMessages_SayWhoAndHowManyLeft()
-    {
-        Assert.That(TeamTurretMessages.Placed("Erin", "Woods's turret", 2), Is.EqualTo("Erin placed Woods's turret - 2 bot turrets left"));
-        Assert.That(TeamTurretMessages.Placed("Erin", "Woods's turret", 1), Does.EndWith("1 bot turret left"));
-        Assert.That(TeamTurretMessages.Placed("Erin", "Woods's turret", 0), Does.EndWith("no bot turrets left"));
-        Assert.That(TeamTurretMessages.Recalled("Ryan", 2, true, 3), Is.EqualTo("Ryan recalled 2 bot turrets and their own - 3 bot turrets left"));
-        Assert.That(TeamTurretMessages.Recalled("You", 0, true, 0, actorIsYou: true), Is.EqualTo("You recalled your own turret - no bot turrets left"));
-        Assert.That(TeamTurretMessages.Unknown, Is.EqualTo("Team turret pool unavailable (host)"));
-    }
-
-    // (e) a recalled bot turret comes back into the pool - but never while it's still standing.
-    [Test]
-    public void ClearDeployedAfterRecall_OnlyWhenTheTurretIsGone()
-    {
-        Assert.That(TeamTurretPool.ClearDeployedAfterRecall(true, false, TeamTurretPool.RecallVerifySeconds), Is.True);
-        Assert.That(TeamTurretPool.ClearDeployedAfterRecall(true, true, 5f), Is.False, "still standing: clearing would allow a duplicate");
-        Assert.That(TeamTurretPool.ClearDeployedAfterRecall(true, false, 0.1f), Is.False, "too soon to tell");
-        Assert.That(TeamTurretPool.ClearDeployedAfterRecall(false, false, 5f), Is.False, "already back");
     }
 
     [Test]
@@ -341,13 +292,10 @@ public class TeamTurretWiringTests
     [Test]
     public void ClientState_IsSequenceChecked_AndResetPerLevel()
     {
-        var src = File.ReadAllText(Path.Combine(SrcDir(), "Patches", "TeamTurrets.cs"));
+        // G.EZ-T181: the pool's wire is TeamTurretNet.cs; what a client makes of the host's word is TeamTurretCounts.cs.
+        var src = File.ReadAllText(Path.Combine(SrcDir(), "Patches", "TeamTurretNet.cs"));
         Assert.That(src, Does.Contain("TeamTurretPool.IsNewerState("));
         Assert.That(src, Does.Contain("ResetClient();"));
-        Assert.That(src, Does.Contain("TeamTurretPool.ClientPoolStatus("));
+        Assert.That(File.ReadAllText(Path.Combine(SrcDir(), "Patches", "TeamTurretCounts.cs")), Does.Contain("TurretCountRules.ClientPoolStatus("));
     }
-
-    [Test]
-    public void Recall_ChecksTheBotIsBackInThePool() =>
-        Assert.That(File.ReadAllText(Path.Combine(SrcDir(), "Patches", "DeployPickupHotkeys.cs")), Does.Contain("TeamTurretPool.ClearDeployedAfterRecall("));
 }
