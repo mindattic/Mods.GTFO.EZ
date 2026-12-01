@@ -1,16 +1,5 @@
 namespace GTFO.EZ.Core;
 
-/// <summary>
-/// One-time config default migrations (Plugin.ApplyConfigDefaultMigrations). A setting is moved to
-/// its new default only when the install hasn't reached the migration's version yet AND the value
-/// is still the old default - a player's own choice is never overwritten. G.EZ-T117.
-/// </summary>
-public static class ConfigMigrationRules
-{
-    public static bool ShouldMigrate<T>(int reachedVersion, int migrationVersion, T currentValue, T oldDefault) =>
-        reachedVersion < migrationVersion && EqualityComparer<T>.Default.Equals(currentValue, oldDefault);
-}
-
 public enum TeamSentryPlacement
 {
     /// <summary>Let vanilla place your own held sentry.</summary>

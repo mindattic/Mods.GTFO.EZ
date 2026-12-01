@@ -17,7 +17,7 @@ are written by agents and kept on regeneration; a folder row (ending in `/`) cov
 | `src/GTFO.EZ.Core/BalanceMath.cs` | G.EZ-T167 | assigned | Rounding in the player's favour, multiplier lookup |
 | `src/GTFO.EZ.Core/BalanceTables.cs` | G.EZ-T167 | assigned | Weapon and melee tables with real names |
 | `src/GTFO.EZ.Core/ConfigKeyValidation.cs` | G.EZ-T167 | assigned | Legal config keys for the stat tables |
-| `src/GTFO.EZ.Core/DecisionRules.cs` | G.EZ-T181 | assigned | Turret pool and count rules plus migration rules (debt T181; its migration part goes with T180) |
+| `src/GTFO.EZ.Core/DecisionRules.cs` | G.EZ-T181 | assigned | Turret pool and count rules (debt T181; the migration rules left with G.EZ-T180) |
 | `src/GTFO.EZ.Core/LevelSettingsSync.cs` | G.EZ-T177 | assigned | Pure half of the host sync: fingerprint, codec, overrides |
 | `src/GTFO.EZ/Patches/BotSentryEquipPatch.cs` | G.EZ-T157 | assigned | Every bot's tool slot is a sentry |
 | `src/GTFO.EZ/Patches/ControlDefaultsPatch.cs` | G.EZ-T169 | assigned | One-time control defaults |
@@ -35,7 +35,7 @@ are written by agents and kept on regeneration; a folder row (ending in `/`) cov
 | `src/GTFO.EZ/Patches/SentryPassThrough.cs` | G.EZ-T173 | assigned | Sentries pass through each other and their bullets |
 | `src/GTFO.EZ/Patches/TeamTurrets.cs` | G.EZ-T181 | assigned | Turret pool woven into turret counts (debt) |
 | `src/GTFO.EZ/Patches/TerminalPingPatch.cs` | G.EZ-T159 | assigned | Cross-zone ping (T160) broadcast to teammates (T176): one feature |
-| `src/GTFO.EZ/Plugin.cs` | G.EZ-T179 | assigned | Composition root joining both epics (built membrane, R17); its migrations go with T180, NonNegative with T165 |
+| `src/GTFO.EZ/Plugin.cs` | G.EZ-T179 | assigned | Composition root joining both epics (built membrane, R17); its migrations now run through Shared ConfigDefaults (G.EZ-T180); NonNegative goes with T165 |
 | `src/GTFO.EZ/Pure/GearJson.cs` | G.EZ-T165 | assigned | Dead copy of AbsurdWeapons' GearJson, deleted by T165 |
 | `tests/GTFO.EZ.Core.Tests/BalanceMathTests.cs` | G.EZ-T167 | assigned | Proves rounding and lookup |
 | `tests/GTFO.EZ.Core.Tests/ConfigKeyValidationTests.cs` | G.EZ-T167 | assigned | Proves config keys are legal |

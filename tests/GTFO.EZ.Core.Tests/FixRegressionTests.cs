@@ -9,35 +9,6 @@ namespace GTFO.EZ.Core.Tests;
 // G.EZ-T117: headless checks that G.EZ-T115 (levels dark again) and G.EZ-T116 (multi-sentry quick
 // deploy) landed. The game itself can't run here, so the decision logic both fixes use lives in
 // GTFO.EZ.Core and is tested directly; the plugin only gathers the inputs from the game.
-[TestFixture]
-public class ConfigMigrationRulesTests
-{
-    // G.EZ-T115's v6 migration: Fog Clearing Enabled shipped true, now defaults false.
-    [Test]
-    public void FogClearing_StillOnOldDefault_IsSwitchedOff() =>
-        Assert.That(ConfigMigrationRules.ShouldMigrate(reachedVersion: 5, migrationVersion: 6, currentValue: true, oldDefault: true), Is.True);
-
-    [Test]
-    public void FogClearing_AlreadyOff_IsLeftAlone() =>
-        Assert.That(ConfigMigrationRules.ShouldMigrate(5, 6, false, true), Is.False);
-
-    [Test]
-    public void FogClearing_PlayerTurnedBackOnAfterMigrating_IsNotReMigrated() =>
-        Assert.That(ConfigMigrationRules.ShouldMigrate(reachedVersion: 6, migrationVersion: 6, currentValue: true, oldDefault: true), Is.False);
-
-    [Test]
-    public void FreshInstall_RunsEveryMigration() =>
-        Assert.That(ConfigMigrationRules.ShouldMigrate(0, 6, true, true), Is.True);
-
-    [Test]
-    public void FloatMigrations_StillBehaveTheSame()
-    {
-        Assert.That(ConfigMigrationRules.ShouldMigrate(4, 5, 1.0f, 1.0f), Is.True);
-        Assert.That(ConfigMigrationRules.ShouldMigrate(4, 5, 0.3f, 1.0f), Is.False);
-        Assert.That(ConfigMigrationRules.ShouldMigrate(5, 5, 1.0f, 1.0f), Is.False);
-    }
-}
-
 // G.EZ-T119: a huge multiplier saturates instead of wrapping to a negative stat.
 [TestFixture]
 public class BalanceMathOverflowTests

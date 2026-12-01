@@ -49,10 +49,6 @@ public class Plugin : BasePlugin
 
     internal static ManualLogSource Logger = null!;
 
-    // Bookkeeping only, not a gameplay stat - lets ApplyLootDefaultMigrations run its one-time
-    // fixup below exactly once per install rather than every launch.
-    internal static ConfigEntry<int> ConfigMigrationVersion = null!;
-
     internal static ConfigEntry<float> HealthMultiplier = null!;
     internal static ConfigEntry<float> HealthRegenRateMultiplier = null!;
     internal static ConfigEntry<float> HealthRegenCapMultiplier = null!;
@@ -265,54 +261,38 @@ public class Plugin : BasePlugin
     // v11 both did exactly that). Health Regen Cap's v8 drop to 0.5 had no stated rationale and
     // never matched how the mod was played, so v11 restores 2.0 and migrates anyone moved onto 0.5.
     // Glow Stick isn't listed: it was introduced already disabled, with no older default to strand.
-    private static readonly (int Version, Func<ConfigEntry<float>> Entry, float OldDefault)[] DefaultMigrations =
+    // Fog Clearing shipped on (G.EZ-T39), but its always-on sphere carves the level's fog out around
+    // every player, and that fog is most of what makes GTFO dark - players reported not needing a
+    // flashlight any more - so v6 turns it off (G.EZ-T115).
+    //
+    // The runner is the family's one, GTFO.EZ.Shared's ConfigDefaults.Migrate (GES-T30, G.EZ-T180):
+    // same [Internal] Config Migration Version marker this mod always used, so nothing re-runs. The new
+    // default is read straight off the entry (its Bind call), and an old default must be the setting's
+    // own type (1.0f, not 1.0) because the comparison is exact, as it always was.
+    private void ApplyConfigDefaultMigrations()
     {
-        (1, () => CFoamGrenadeSpawnWeightMultiplier, 1.0f),     // v9
-        (1, () => LockMelterSpawnWeightMultiplier, 1.0f),
-        (2, () => ExplosiveTripMineSpawnWeightMultiplier, 1.0f), // v9
-        (2, () => CFoamTripmineSpawnWeightMultiplier, 1.0f),
-        (3, () => HealthRegenRateMultiplier, 5.0f),              // v10
-        (3, () => FallDamageMultiplier, 1.0f),
-        (3, () => FallDamageMinHeightMultiplier, 2.0f),
-        (3, () => FlashlightAngleMultiplier, 1.25f),
-        (3, () => FlashlightIntensityMultiplier, 1.25f),
-        (3, () => ReviveDurationMultiplier, 1.0f),
-        (4, () => HealthRegenCapMultiplier, 0.5f),               // v11
-        (5, () => FogRepellerSpawnWeightMultiplier, 1.0f),
-        (7, () => ArtifactsPerSegmentMultiplier, 1.0f),          // G.EZ-T121: more artifacts
-        (7, () => ArtifactsPerLayerMultiplier, 1.0f),
-    };
+        static (int, string, string, object) At(int version, ConfigEntryBase entry, object oldDefault) =>
+            (version, entry.Definition.Section, entry.Definition.Key, oldDefault);
 
-    // Same idea for on/off settings. Fog Clearing shipped on (G.EZ-T39), but its always-on sphere
-    // carves the level's fog out around every player, and that fog is most of what makes GTFO dark -
-    // players reported not needing a flashlight any more - so v6 turns it off (G.EZ-T115).
-    private static readonly (int Version, Func<ConfigEntry<bool>> Entry, bool OldDefault)[] BoolDefaultMigrations =
-    {
-        (6, () => FogClearEnabled, true),
-    };
-
-    private static void ApplyConfigDefaultMigrations()
-    {
-        var reached = ConfigMigrationVersion.Value;
-        var latest = reached;
-        foreach (var (version, entry, oldDefault) in DefaultMigrations)
+        MindAttic.GTFO.Shared.ConfigDefaults.Migrate(Config, new[]
         {
-            var f = entry();
-            if (GTFO.EZ.Core.ConfigMigrationRules.ShouldMigrate(reached, version, f.Value, oldDefault)) f.Value = (float)f.DefaultValue;
-            latest = Math.Max(latest, version);
-        }
-        foreach (var (version, entry, oldDefault) in BoolDefaultMigrations)
-        {
-            var e = entry();
-            if (GTFO.EZ.Core.ConfigMigrationRules.ShouldMigrate(reached, version, e.Value, oldDefault)) e.Value = (bool)e.DefaultValue;
-            latest = Math.Max(latest, version);
-        }
-        ConfigMigrationVersion.Value = latest;
+            At(1, CFoamGrenadeSpawnWeightMultiplier, 1.0f),     // v9
+            At(1, LockMelterSpawnWeightMultiplier, 1.0f),
+            At(2, ExplosiveTripMineSpawnWeightMultiplier, 1.0f), // v9
+            At(2, CFoamTripmineSpawnWeightMultiplier, 1.0f),
+            At(3, HealthRegenRateMultiplier, 5.0f),              // v10
+            At(3, FallDamageMultiplier, 1.0f),
+            At(3, FallDamageMinHeightMultiplier, 2.0f),
+            At(3, FlashlightAngleMultiplier, 1.25f),
+            At(3, FlashlightIntensityMultiplier, 1.25f),
+            At(3, ReviveDurationMultiplier, 1.0f),
+            At(4, HealthRegenCapMultiplier, 0.5f),               // v11
+            At(5, FogRepellerSpawnWeightMultiplier, 1.0f),
+            At(6, FogClearEnabled, true),                        // G.EZ-T115: fog clearing off
+            At(7, ArtifactsPerSegmentMultiplier, 1.0f),          // G.EZ-T121: more artifacts
+            At(7, ArtifactsPerLayerMultiplier, 1.0f),
+        }, NAME);
     }
-
-    // The new default is read straight off the entry itself (ConfigEntryBase.DefaultValue) rather
-    // than listed again, so there's only ever one place (the Config.Bind call) that can get the
-    // "new" value wrong. The decision itself is GTFO.EZ.Core.ConfigMigrationRules, unit tested.
 
     // Defaults follow community-consensus values rather than naive "bigger number" guesses:
     // health x2 is the one near-universal agreement among GTFO easy-mode mods (going further,
@@ -321,9 +301,6 @@ public class Plugin : BasePlugin
     // against a 20% cap), so a single shared multiplier can't hit both target numbers at once.
     private void BindConfig()
     {
-        ConfigMigrationVersion = Config.Bind("Internal", "Config Migration Version", 0,
-            "Internal bookkeeping - do not edit. Tracks which one-time default migrations have already run.");
-
         HealthMultiplier = BindNonNegative("Health", "Max Health Multiplier", 2.0f,
             "Multiplies player max health. Vanilla 25 -> 50 at the default 2.0.");
 
