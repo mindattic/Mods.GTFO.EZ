@@ -72,6 +72,29 @@ The tuning mod itself and its release pipeline.
   As a player, I want to install GtfoEZ from its listing with the AbsurdItems dependency pulled in.
   Evidence: https://thunderstore.io/c/gtfo/p/MindAttic/GtfoEZ/ (v21).
 
+#### F1.4 The game's numbers, tuned — G.EZ-T166 — built
+Found by the comb (MAT-T484): the base tuning the mod is mostly made of had no feature.
+- **S1.4.1 Every stat a multiplier or toggle** — G.EZ-T167 — built. Evidence: 722d342, 64ca64b, 8aa6b8e, 12f8aba.
+- **S1.4.2 Fog clearing sphere** (off by default) — G.EZ-T168 — built. Evidence: aa24c83, G.EZ-T115.
+- **S1.4.3 One-time control defaults** — G.EZ-T169 — built. Evidence: e0c1a03.
+- **S1.4.4 Load confirmation** naming the active family mods — G.EZ-T170 — built. Evidence: 9abc13a, 814447c, dc1b0db.
+- **S1.4.5 More artifacts, even colours** — G.EZ-T171 — built. Evidence: c23b9ac.
+
+Also built and found by the comb: under F1.1, **Instant sentry placement** (G.EZ-T172, 2012942, 517863a) and
+**Sentries pass through each other** (G.EZ-T173, 2e4ea46); under F1.2, **Full ammo on drop** (G.EZ-T174, 9039681),
+**Faster revives** (G.EZ-T175, f927e1a) and **Teammates see a cross-zone ping** (G.EZ-T176, 80d2b30); under E1, the
+**GTFO model catalog** (G.EZ-T178, 7545e53; modding reference tooling, not shipped content); under F2.1,
+**Level-shaping settings follow the host** (G.EZ-T177, 377614a).
+
+**Built membrane** — G.EZ-T179: `Plugin.Load` binds every feature's config, runs migrations, applies the patches and
+starts the host sync, joining E1 and E2 (R17).
+
+**Debt from the comb (MAT-T484)**, open stories under built containers, built with no behaviour change:
+G.EZ-T165 (consume Shared's four helpers; delete `GearJson.cs` whole), G.EZ-T180 (migrations through Shared's
+`ConfigDefaults`, requires T165), G.EZ-T181 (turret pool apart from turret counts), G.EZ-T182 (host re-apply out of
+`GameDataTweaks`), G.EZ-T183 (regression tests by feature, requires T180, T181), G.EZ-T184 (player names from a Shared
+helper the coordinator files, R35).
+
 ### E2. Host-authoritative team play — G.EZ-T148 — built (MS-52)
 Every GTFO.EZ effect that touches other players follows the host and is announced, with accurate turret counts.
 
@@ -98,6 +121,8 @@ The family ships its team-sync work to Thunderstore as v22 in lockstep.
 - **S3.1.2 Lockstep v22 release** — G.EZ-T143 — MS-52 (requires G.EZ-T135, G.EZ-T140, GES-T20, GES-T21, G.AWPN-T216, GAI-T33, GAI-T48, GAM-T75)
   As a player, I want GtfoEZ, AbsurdWeapons, AbsurdItems and AbsurdMoves at v22 on Thunderstore together.
   Acceptance: Given the family `/publish`, when it runs, then all four listings show 22.0.0 and GtfoEZ pins AbsurdItems 22.0.0.
+- **Membrane** — G.EZ-T185 — MS-52: the Shared pin, the v22 docs and the published listings agree, checked by one
+  cross-read of the live listings against the repos.
 
 ## 5. Non-functional requirements
 - BepInExPack_GTFO and GTFO-API on the current GTFO build; IL2CPP interop via BepInEx.
@@ -119,3 +144,4 @@ The family ships its team-sync work to Thunderstore as v22 in lockstep.
 |---|---|---|
 | 2026-11-30 | Specification written from overview, BIBLE, RELEASE, code and ticket history; G.EZ-T140 closed as done by 212ca34, so E2 is built | MAT-T399 |
 | 2026-11-30 | MAT-T462 single-source pass: 1 renamed (G.EZ-T143), 0 buckets dissolved, 5 requires added (4 cross-repo), 0 platform re-points | MAT-T474 |
+| 2026-12-01 | Build-up plan phase: comb to 34 of 34; built feature F1.4 (G.EZ-T166 to T171), stories T172 to T178, membrane T179; debt T180 to T184 beside T165; membrane G.EZ-T185 | MAT-T484 |
