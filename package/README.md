@@ -30,6 +30,9 @@ config is applied; `-` means left at vanilla:
 | Fog (visibility-limiting fog) | enabled | disabled |
 | Sentry gun deploy/pickup interaction time | vanilla hold time | instant (-100%) |
 | Fog clearing around you | none (Fog Repeller item only, 70 s) | off by default (opt-in: 4 m widening to 25 m over 90 s) |
+| Ammo when you drop into a level | the expedition's partial starting supplies | full reserves, every magazine loaded |
+| Artifacts per layer (and the per-segment/per-layer limits) | x1 | x2 (+100%) |
+| Artifact colors | Muted (blue) far more common than Bold (green) and Aggressive (red) | all three equally likely, same overall odds |
 
 A few deliberate non-changes among the tuned stats: regen delay after damage is left at vanilla
 (fast regen with no delay makes you nearly unkillable in a slow fight), the no-damage fall height
@@ -47,7 +50,9 @@ its own, each with its own config section and on/off switch:
 
 - **Fog clearing** (`Fog Clearing`, off by default): a silent, invisible version of the Fog Repeller's
   sphere follows you, clearing 4 m around you at the start of a level and widening to 25 m over 90 s.
-  Off since it made levels so bright you didn't need a flashlight.
+  Off since it made levels so bright you didn't need a flashlight. Tunable there: *Start Range
+  (meters)* (4), *Max Range (meters)* (25), *Ramp Seconds* (90; 0 = full range at once) and *Density
+  Override* (0 = copy the vanilla Fog Repeller's own density).
 - **Instant sentries** (`Sentries`): sentry guns place and pick back up with no hold-to-confirm,
   and placing your own switches you straight back to the weapon you had out.
 - **Sentries pass through each other** (`Sentries` › `Pass Through Each Other`, on by default): a
@@ -55,6 +60,16 @@ its own, each with its own config section and on/off switch:
   sentries, and two can stand overlapping. Picking one up works as usual.
 - **Bots Always Equip Sentry Gun** (`Bots`, *off* by default): forces every bot's tool slot to the
   basic Sentry Gun, whether it's filling an empty slot or replacing a player.
+- **Full Ammo On Drop** (`Expedition Resources`, on by default): every player, and the host's bots,
+  drop into a level with full main, special and tool (sentry) reserves and every magazine loaded,
+  instead of the expedition's partial starting supplies. Once per drop; a checkpoint restart keeps
+  what the checkpoint saved.
+- **Artifact Spawns** (`Artifact Spawns`): *Artifact Amount Multiplier* (default 2.0) doubles each
+  expedition layer's artifact amount, with `Expedition Level Gen`'s per-segment/per-layer limits
+  raised to 2.0 to match; *Even Artifact Colors* (on by default) makes Muted (blue), Bold (green) and
+  Aggressive (red) artifacts equally likely with the same overall odds (off: vanilla odds); and
+  *Muted (Blue) Weight Multiplier*, *Bold (Green) Weight Multiplier* and *Aggressive (Red) Weight
+  Multiplier* (default 1.0 each) tune each color's odds further, applied after Even Artifact Colors.
 
 **Experimental** (`Experimental`, on by default):
 
@@ -100,9 +115,9 @@ its own, each with its own config section and on/off switch:
 
 **Infinite ammo and health** — **Insert** toggles infinite health (no damage to anyone on the team,
 bots included, whoever presses it) and **Delete** toggles infinite ammo (every gun, tool, placed sentry and
-grenade stays full for the whole team, no reloads), each announced in the event log and always in the console too. Both start off. GTFO.EZ,
-its Absurd companions and GTFO.CrashTestDummies all have the same two keys; with several installed,
-only one answers, so a press never toggles twice.
+grenade stays full for the whole team, no reloads), each announced in the event log and always in the console too. Both start off. GTFO.EZ
+and its Absurd companions all have the same two keys; with several installed, only one answers, so a
+press never toggles twice.
 
 **How you know it's loaded** — under the rundown title on the rundown-select screen, one
 "&lt;mod&gt; vN Active" line appears for each GTFO.* mod (GTFO.EZ, its Absurd add-ons,
@@ -224,7 +239,9 @@ Left at vanilla by default:
 
 **Expedition balance** — `ExpeditionBalanceDataBlock` is the game's own per-difficulty-tier budget
 table (one entry per tier: Easy/Normal/Hard/..., scaled uniformly). This is by far the largest
-surface in the mod and none of it is retuned by default:
+surface in the mod, and almost none of it is retuned by default - the exceptions are the two
+artifact limits under Level generation (x2, alongside `Artifact Spawns` above) and Full Ammo On Drop
+under Resources:
 
 *Resources*
 
@@ -249,6 +266,7 @@ surface in the mod and none of it is retuned by default:
 | Terminals per zone | varies by tier | - |
 | Chance a weak container holding a pack is locked | varies by tier | - |
 | Resource pack size (small/medium/large tiers) | varies by tier | - |
+| Full Ammo On Drop (full reserves and magazines at the drop) | off (partial starting supplies) | on |
 
 *Enemies*
 
@@ -287,8 +305,8 @@ than guessing at an undocumented nested type.
 |---|---|---|
 | Voxel coverage area factor | varies by tier | - |
 | Voxel coverage area randomness factor | varies by tier | - |
-| Artifacts per level segment | varies by tier | - |
-| Artifacts per level layer | varies by tier | - |
+| Artifacts per level segment | varies by tier | x2 (+100%) |
+| Artifacts per level layer | varies by tier | x2 (+100%) |
 
 *Doors*
 
@@ -513,17 +531,25 @@ without GTFO.EZ installed, too.
   this mod live there now, with the same settings, along with the Hand Grenade, Stim Pack and Loot Mix
   from GTFO.EZ.AbsurdWeapons. Its kit loot is applied after this mod's data changes and replaces this
   mod's consumable spawn odds along with the items.
-- **Multiplayer:** the host's level settings win. In someone else's lobby, every setting in
-  `[Expedition Resources]`, `[Expedition Enemies]`, `[Expedition Level
-  Gen]`, `[Expedition Doors]`, `[Artifact Spawns]` and `[Loot]` uses the host's value for as long as
-  you're in that lobby - the level is built the same on every machine - and your own `.cfg` is left
-  as it is. So do the toggles and refills applied as they happen - Full Ammo On Drop, Ping Anywhere,
-  Sentries Pass Through Each Other and the revive and sentry deploy/pickup durations. The game-data
-  buffs (your health, stamina, movement, weapons) and controls stay your own. When
-  you join, your game and the host's compare a fingerprint of every GTFO.* mod's level settings and
-  added items/weapons, and anything that differs is named in the event log (the host's names you).
-  GTFO.EZ.AbsurdItems' level settings - its `[Loot]` (kit loot and Loot Mix), which grenades and Stim
-  Packs may spawn, and the Frag/Plasma Grenade pickup counts - follow the host the same way.
+- **Multiplayer:** the host's settings win. In someone else's lobby, a setting that follows the host
+  uses the host's value for as long as you're in that lobby, and your own `.cfg` is left as it is.
+  Since v21, every setting in `[Expedition Resources]`, `[Expedition Enemies]`, `[Expedition Level
+  Gen]`, `[Expedition Doors]`, `[Artifact Spawns]` and `[Loot]` follows the host, so the level is
+  built the same on every machine. In the next release (v22, not out yet) so do the toggles and
+  refills applied as they happen - Full Ammo On Drop, Ping Anywhere, Sentries Pass Through Each
+  Other, Disable Fog and the revive and sentry deploy/pickup durations - and the game-data buffs:
+  every setting in `[Health]`, `[Stamina]`, `[Movement]`, `[Fall Damage]`, `[Utility]`, `[Sentries]`
+  and every per-weapon, weapon-type and melee section. What stays each player's own: `[Ammo]`,
+  `[Combat]` (friendly fire), the no-air settings in `[Environment]`, `[Lighting]`, `[Enemy
+  Detection]`, `[Enemy Balance]`, `[Fog Clearing]`, `[Controls]`, `[Bots]` and `[0. Mod] Enabled`;
+  `[Experimental] Bots Deploy On Shift+E (SPIKE)` is your own switch too, but the shared turret pool
+  needs it on for the host and every client. When you join, your game and the host's compare a
+  fingerprint of every GTFO.* mod's host-following settings and added items/weapons, and anything that
+  differs is named in the event log (the host's names you). GTFO.EZ.AbsurdItems' level settings - its
+  `[Loot]` (kit loot and Loot Mix), which grenades and Stim Packs may spawn, and the Frag/Plasma
+  Grenade pickup counts - follow the host the same way, and in v22 so do GTFO.EZ.AbsurdWeapons' and
+  GTFO.EZ.AbsurdMoves' numbers and switches (all but their `[Gear Cycling]`); a companion too old to
+  take the host's values keeps its own, and the difference is only named in the event log.
 - **Turning a mod off:** every GTFO.* mod's `.cfg` starts with `[0. Mod] Enabled`; set it to
   `false` and that mod loads nothing, and the others treat it as not installed.
 - **GTFO.EZ.AbsurdMoves:** compatible - the dash that used to be in this mod lives there now, as its
@@ -574,11 +600,37 @@ others' prior work:
 
 ## Changelog
 
-### Unreleased
+### Unreleased (headed for v22, the team-sync release - not out yet)
 
+- **Toggles and refills follow the host too:** in someone else's lobby, Full Ammo On Drop, Ping
+  Anywhere, Sentries Pass Through Each Other, Disable Fog and the revive and sentry deploy/pickup
+  duration multipliers use the host's value, so the whole team plays one set of rules. Your own
+  `.cfg` is left as it is.
+- **Game-data buffs follow the host too:** every setting in Health, Stamina, Movement, Fall Damage,
+  Utility and Sentries and every per-weapon, weapon-type and melee section uses the host's value in
+  someone else's lobby; the player, weapon, melee, sentry and fog data are put back to vanilla and
+  re-applied with the host's values before the level is built. Ammo, friendly fire, no-air,
+  flashlights, enemy detection, enemy balance, fog clearing, controls and bots stay each player's own.
+- **GTFO.EZ.AbsurdWeapons' and GTFO.EZ.AbsurdMoves' settings follow the host too** (all but their
+  Gear Cycling section), handed to each mod's host-settings hook; a version without the hook keeps
+  its own values and is only warned about.
+- **Turret counts are the real ones the moment a turret goes down or comes back:** the "N bot
+  turrets left" announced right after a placement or a Z recall no longer counts the turret that
+  had just gone down (or misses the one that came back), and a bot putting its own turret down is
+  announced to everyone too, with the count left.
+
+### v21
+
+- **Full Ammo On Drop** (`Expedition Resources`, on by default): every player, and the host's bots,
+  drop in with full main, special and tool (sentry) reserves and every magazine loaded, instead of
+  the expedition's partial starting supplies.
+- **More artifacts, every color as likely** (new `Artifact Spawns` section): each layer's artifact
+  amount is doubled, Artifacts Per Segment/Layer default to 2.0 (an install still on 1.0 is moved
+  once), and Even Artifact Colors (on) makes Muted, Bold and Aggressive equally likely, with a weight
+  multiplier per color.
 - **GTFO.EZ.AbsurdItems' level settings follow the host too**: its kit loot, Loot Mix, grenade and
-  Stim Pack switches and grenade pickup counts are the host's in someone else's lobby (needs its next
-  release), so everyone's loot matches.
+  Stim Pack switches and grenade pickup counts are the host's in someone else's lobby (with an
+  AbsurdItems version that takes them), so everyone's loot matches.
 - **Level settings follow the host**: in someone else's lobby, every setting that shapes the level
   (Expedition Resources/Enemies/Level Gen/Doors, Artifact Spawns, Loot) uses the host's value, so
   everyone builds the same level; your `.cfg` isn't touched and your own health, stamina, weapons and
@@ -595,6 +647,8 @@ others' prior work:
   turret is ever duplicated. Shift+E, X and Z draw on the same pool.
 - **Multi-Sentry Cycling removed**: swapping your sentry's fire-mode variant equipped an extra
   sentry each time, so one player could put down more turrets than the team brought.
+- **Ping Anywhere's cross-zone marker shows for the whole team**, not just whoever typed the PING:
+  every player's game marks the same item for the same time, with who pinged what in the event log.
 
 ### v20
 
