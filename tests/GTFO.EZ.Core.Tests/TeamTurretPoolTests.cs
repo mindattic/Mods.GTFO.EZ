@@ -267,6 +267,12 @@ public class TeamTurretWiringTests
     private static string SrcDir([CallerFilePath] string here = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", "src", "GTFO.EZ"));
 
+    // The E placement guard decides through TeamSentryRules (G.EZ-T116, T120; moved here from
+    // FixRegressionTests by G.EZ-T183).
+    [Test]
+    public void SentryPlacement_UsesTeamSentryRules() =>
+        Assert.That(File.ReadAllText(Path.Combine(SrcDir(), "Patches", "TeamTurrets.cs")), Does.Contain("TeamSentryRules.Decide("));
+
     // G.EZ-T111's variant cycling built extra sentries through EquipLocalGear; it's gone, and nothing
     // in the plugin may equip local gear again.
     [Test]

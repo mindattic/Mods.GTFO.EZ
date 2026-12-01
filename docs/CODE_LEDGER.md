@@ -5,7 +5,7 @@ Every tracked source file and the ticket in this repo's tree that accounts for i
 `tickets ledger Mods.GTFO.EZ`. Rows marked `assigned`
 are written by agents and kept on regeneration; a folder row (ending in `/`) covers every file under it.
 
-**Accounted: 39 of 39 files (100%).** Unseated: 0. Unaccounted: 0.
+**Accounted: 40 of 40 files (100%).** Unseated: 0. Unaccounted: 0.
 
 ## Assigned
 
@@ -40,9 +40,10 @@ are written by agents and kept on regeneration; a folder row (ending in `/`) cov
 | `src/GTFO.EZ/Patches/TerminalPingPatch.cs` | G.EZ-T159 | assigned | Cross-zone ping (T160) broadcast to teammates (T176): one feature |
 | `src/GTFO.EZ/Plugin.cs` | G.EZ-T179 | assigned | Composition root joining both epics (built membrane, R17); its migrations now run through Shared ConfigDefaults (G.EZ-T180); NonNegative goes with T165 |
 | `src/GTFO.EZ/Pure/GearJson.cs` | G.EZ-T165 | assigned | Dead copy of AbsurdWeapons' GearJson, deleted by T165 |
+| `tests/GTFO.EZ.Core.Tests/ArtifactOddsTests.cs` | G.EZ-T171 | assigned | Proves even artifact colours (moved from FixRegressionTests by G.EZ-T183) |
 | `tests/GTFO.EZ.Core.Tests/BalanceMathTests.cs` | G.EZ-T167 | assigned | Proves rounding and lookup |
 | `tests/GTFO.EZ.Core.Tests/ConfigKeyValidationTests.cs` | G.EZ-T167 | assigned | Proves config keys are legal |
-| `tests/GTFO.EZ.Core.Tests/FixRegressionTests.cs` | G.EZ-T183 | assigned | Five features' cases in one file (debt) |
+| `tests/GTFO.EZ.Core.Tests/FogClearingTests.cs` | G.EZ-T168 | assigned | Proves fog clearing ships off with its v6 migration (moved from FixRegressionTests by G.EZ-T183) |
 | `tests/GTFO.EZ.Core.Tests/LevelSettingsSyncTests.cs` | G.EZ-T177 | assigned | Proves the sync's pure half |
 | `tests/GTFO.EZ.Core.Tests/TeamTurretPoolTests.cs` | G.EZ-T120 | assigned | Proves the pool rules and their wiring (counts cases moved out by G.EZ-T181) |
 | `tests/GTFO.EZ.Core.Tests/TurretCountTests.cs` | G.EZ-T140 | assigned | Proves the count rules and their wiring (split out by G.EZ-T181) |
@@ -84,9 +85,10 @@ are written by agents and kept on regeneration; a folder row (ending in `/`) cov
 | `src/GTFO.EZ/Patches/TerminalPingPatch.cs` | accounted | G.EZ-T159 | assigned |  |
 | `src/GTFO.EZ/Plugin.cs` | accounted | G.EZ-T179 | assigned |  |
 | `src/GTFO.EZ/Pure/GearJson.cs` | accounted | G.EZ-T165 | assigned |  |
+| `tests/GTFO.EZ.Core.Tests/ArtifactOddsTests.cs` | accounted | G.EZ-T171 | assigned |  |
 | `tests/GTFO.EZ.Core.Tests/BalanceMathTests.cs` | accounted | G.EZ-T167 | assigned |  |
 | `tests/GTFO.EZ.Core.Tests/ConfigKeyValidationTests.cs` | accounted | G.EZ-T167 | assigned |  |
-| `tests/GTFO.EZ.Core.Tests/FixRegressionTests.cs` | accounted | G.EZ-T183 | assigned |  |
+| `tests/GTFO.EZ.Core.Tests/FogClearingTests.cs` | accounted | G.EZ-T168 | assigned |  |
 | `tests/GTFO.EZ.Core.Tests/LevelSettingsSyncTests.cs` | accounted | G.EZ-T177 | assigned |  |
 | `tests/GTFO.EZ.Core.Tests/TeamTurretPoolTests.cs` | accounted | G.EZ-T120 | assigned |  |
 | `tests/GTFO.EZ.Core.Tests/TurretCountTests.cs` | accounted | G.EZ-T140 | assigned |  |
